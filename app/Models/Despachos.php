@@ -144,6 +144,10 @@ class Despachos extends Model
                                 'isCobro' => $item->isCobro,
                                 'nombre_material' => $item->material->nombre_material ?? null,
                                 'spanTipo' => $item->material->spanTipo ?? null,
+                                'tipo_material' => $item->material?->tipo,
+                                'nombre_tipo' => $item->material?->tipo !== null
+                                    ? $item->material->tipoMaterial
+                                    : 'Sin tipo',
                                 'ref_devolucion' => $item?->ref_devolucion?->codigo ?? '--'
                             ];
                         })

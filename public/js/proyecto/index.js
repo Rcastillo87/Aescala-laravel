@@ -362,8 +362,25 @@ function confirmDelete(id) {
     });
 }
 
-async function listaDespachos(id) {
+async function listaDespachos(id, botonProyecto) {
     try {
+        // Actualizar encabezado del modal
+        document.getElementById('despachoProyecto').textContent =
+            botonProyecto.dataset.proyecto || 'Sin nombre';
+
+        document.getElementById('despachoCliente').textContent =
+            botonProyecto.dataset.cliente || 'No registrado';
+
+        document.getElementById('despachoResidente').textContent =
+            botonProyecto.dataset.residente || 'No asignado';
+
+        document.getElementById('despachoObraBlanca').textContent =
+            botonProyecto.dataset.obraBlanca || 'No asignado';
+
+        document.getElementById('despachoCarpinteria').textContent =
+            botonProyecto.dataset.carpinteria || 'No asignado';
+
+        // Consulta original de despachos
         const response = await fetch(`listaDespachos/?id=${id}`, {
             method: "GET",
             headers: {
@@ -371,6 +388,7 @@ async function listaDespachos(id) {
                 "Content-Type": "application/json"
             }
         });
+
         const data = await response.json();
         await renderDespachos(data.data, id);
 
@@ -413,6 +431,7 @@ async function renderDespachos(despachos, id) {
     boton.classList.remove('hidden');
 
     let total_fact = 0;
+    const subtotalesPorTipo = new Map();
     
     despachos.forEach(despacho => {
         // Validamos si el bloque es una devolución o un despacho
@@ -480,7 +499,34 @@ async function renderDespachos(despachos, id) {
                 <td class="px-3 py-2 tipo-container">${item.isCobro}</td>
                 <td class="px-3 py-2 tipo-container">${item.spanTipo}</td>
             `;
-            suma += item.cantidad * item.valor_unidad;
+
+            const subtotalItem =
+                Number(item.cantidad || 0) * Number(item.valor_unidad || 0);
+
+            suma += subtotalItem;
+
+            // Agrupar por tipo de material
+            const tipoKey =
+                item.tipo_material !== null &&
+                item.tipo_material !== undefined &&
+                item.tipo_material !== ''
+                    ? String(item.tipo_material)
+                    : 'sin_tipo';
+
+            const nombreTipo = item.nombre_tipo || 'Sin tipo';
+
+            const subtotalActual = subtotalesPorTipo.get(tipoKey) || {
+                nombre: nombreTipo,
+                total: 0
+            };
+
+            // Las devoluciones descuentan del subtotal correspondiente
+            subtotalActual.total += esDevolucion
+                ? -subtotalItem
+                : subtotalItem;
+
+            subtotalesPorTipo.set(tipoKey, subtotalActual);
+
             tbody.appendChild(row);
         });
 
@@ -501,13 +547,36 @@ async function renderDespachos(despachos, id) {
         }
     });
 
-    // MOSTRAR EL TOTAL NETO EN LA PARTE INFERIOR
+    // MOSTRAR TOTAL NETO Y SUBTOTALES POR TIPO
     const txtotalFacturado = document.getElementById('totalFacturado');
+
+    const htmlSubtotales = Array.from(subtotalesPorTipo.values())
+        .map(tipo => `
+            <div class="flex justify-between items-center border-t py-2">
+                <span class="font-medium text-gray-700">
+                    Subtotal ${tipo.nombre}:
+                </span>
+                <span class="font-semibold text-gray-800">
+                    $ ${tipo.total.toLocaleString()}
+                </span>
+            </div>
+        `).join('');
+
     const htmlfacturado = `
-        <div class="bg-white border border-gray-200 rounded-lg shadow p-3 w-full text-center">
-            <h2 class="text-lg font-semibold text-gray-800">Total Neto Facturado: <span class="text-blue-700">$ ${total_fact.toLocaleString()}</span></h2>
+        <div class="bg-white border border-gray-200 rounded-lg shadow p-3 w-full">
+            <h2 class="text-lg font-semibold text-gray-800 text-center mb-2">
+                Total Neto Facturado:
+                <span class="text-blue-700">
+                    $ ${total_fact.toLocaleString()}
+                </span>
+            </h2>
+
+            <div class="mt-2">
+                ${htmlSubtotales || '<p class="text-gray-500 text-center">Sin registros por tipo</p>'}
+            </div>
         </div>
     `;
+
     txtotalFacturado.innerHTML = htmlfacturado;
 }
 
@@ -686,7 +755,7 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("id_proyecto_begin").value = proyecto.id ?? '';
             document.getElementById("conFechaDise").value = 0;
             document.getElementById("checkboxFechaDise").checked = false;
-            document.getElementById("user_carpinteria").value = proyecto.user_carpinteria;
+            document.getElementById("user_carpinteria_begin").value = proyecto.user_carpinteria ?? '';
         });
     });
 

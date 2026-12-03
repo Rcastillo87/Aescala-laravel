@@ -43,7 +43,7 @@ return [
         'despachos'     => ['isAdmin', 'isAlmacenista'],
         'proveedor'     => ['isAdmin', 'isAlmacenista'],
         'pedidos'       => ['isAdmin', 'isAlmacenista'],
-        'solicitud'     => ['isAdmin', 'isColab', 'isAnalista', 'isContratista', 'isTecnico', 'isAlmacenista'],
+        'solicitud'     => ['isAdmin', 'isColab', 'isAnalista', 'isContratista', 'isTecnico', 'isAlmacenista', 'isUser'],
 
         // ── Elementos individuales ─────────────────────────────
         'herramienta'   => ['isAdmin'],
@@ -191,17 +191,17 @@ return [
         'cobro.sendNotificacion'    => ['isAdmin', 'iscartera'],
 
         // ── solicitud.* ────────────────────────────────────────
-        'solicitud.index'                   => ['isAdmin', 'isColab', 'isAnalista', 'isContratista', 'isTecnico', 'isAlmacenista'],
-        'solicitud.create'                  => ['isAdmin', 'isColab', 'isContratista', 'isAlmacenista', 'isTecnico'],
-        'solicitud.save'                    => ['isAdmin', 'isColab', 'isContratista', 'isAlmacenista', 'isTecnico'],
-        'solicitud.listaSolicitud'          => ['isAdmin', 'isColab', 'isAnalista', 'isContratista', 'isTecnico', 'isAlmacenista'],
-        'solicitud.createDespachoSolicitud' => ['isAdmin', 'isAlmacenista'],
-        'solicitud.createAprobarSolicitud'  => ['isAdmin', 'isAnalista', 'isAlmacenista'],
-        'solicitud.saveSolicitud'           => ['isAdmin', 'isAnalista', 'isAlmacenista'],
-        'solicitud.pdfDespacho'             => ['isAdmin', 'isAlmacenista', 'isTecnico'],
-        'solicitud.delete'                  => ['isAdmin', 'isColab', 'isContratista', 'isAlmacenista', 'isTecnico'],
-        'solicitud.PDFCotizacion'           => ['isAdmin', 'isAnalista', 'isAlmacenista', 'isTecnico'],
-        'solicitud.solicitarCotizacion'     => ['isAdmin', 'isAnalista', 'isAlmacenista', 'isTecnico'],
+        'solicitud.index'                   => ['isAdmin', 'isColab', 'isAnalista', 'isContratista', 'isTecnico', 'isAlmacenista', 'isUser'],
+        'solicitud.create'                  => ['isAdmin', 'isColab', 'isContratista', 'isAlmacenista', 'isTecnico', 'isUser'],
+        'solicitud.save'                    => ['isAdmin', 'isColab', 'isContratista', 'isAlmacenista', 'isTecnico', 'isUser'],
+        'solicitud.listaSolicitud'          => ['isAdmin', 'isColab', 'isAnalista', 'isContratista', 'isTecnico', 'isAlmacenista', 'isUser'],
+        'solicitud.createDespachoSolicitud' => ['isAdmin', 'isAlmacenista', 'isUser'],
+        'solicitud.createAprobarSolicitud'  => ['isAdmin', 'isAnalista', 'isAlmacenista', 'isUser'],
+        'solicitud.saveSolicitud'           => ['isAdmin', 'isAnalista', 'isAlmacenista', 'isUser'],
+        'solicitud.pdfDespacho'             => ['isAdmin', 'isAlmacenista', 'isTecnico', 'isUser'],
+        'solicitud.delete'                  => ['isAdmin', 'isColab', 'isContratista', 'isAlmacenista', 'isTecnico', 'isUser'],
+        'solicitud.PDFCotizacion'           => ['isAdmin', 'isAnalista', 'isAlmacenista', 'isTecnico', 'isUser'],
+        'solicitud.solicitarCotizacion'     => ['isAdmin', 'isAnalista', 'isAlmacenista', 'isTecnico', 'isUser'],
 
         // ── configuracion.* ────────────────────────────────────
         'configuracion.indexValorArea'      => ['isAdmin'],

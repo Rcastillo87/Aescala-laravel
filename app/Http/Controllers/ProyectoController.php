@@ -100,6 +100,8 @@ class ProyectoController extends Controller
 
         $items = $query->paginate($perPage)->appends(request()->query());
 
+        ///dd($items);
+
         $estadoTarea = Tarea::$estado;
         $tareaTipo = TareaTipo::get(['id', 'nombre_tarea'])->toArray();
         $departamentos = json_decode(file_get_contents(storage_path('json/jsonCityColombia.json')), true);

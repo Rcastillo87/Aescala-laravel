@@ -552,7 +552,14 @@
                     <a tabindex="0"
                        data-tooltip-target="tooltip-hover-despachos-{{$item->id}}"
                        data-tooltip-trigger="hover"
-                       onclick="listaDespachos({{$item->id}})"
+
+                        onclick="listaDespachos({{$item->id}}, this)"
+                        data-proyecto="{{ $item->nombre_proyecto }}"
+                        data-cliente="{{ $item->nombre_cliente }}"
+                        data-residente="{{ $item->user?->nombre_completo ?? 'No asignado' }}"
+                        data-obra-blanca="{{ $item->userOB['nombre_completo'] ?? 'No asignado' }}"
+                        data-carpinteria="{{ $item->user_carpinteria ?? 'No asignado' }}"
+
                        x-data=""
                        x-on:click="$dispatch('open-modal', 'despachos-modal')"
                        class="flex items-center justify-center w-9 h-9 rounded-lg text-white bg-fuchsia-600 hover:bg-fuchsia-700 border border-fuchsia-700 focus:ring-2 focus:ring-fuchsia-300 transition-colors duration-150 cursor-pointer shadow-sm">

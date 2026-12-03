@@ -80,8 +80,8 @@
                 </div>
 
                 <div class="w-full max-w-full p-3 shrink-0 md:w-6/12 lg:w-4/12 2xl:w-3/12 md:flex-0">
-                    <x-input-label for="user_carpinteria" :value="__('Cont. Carpinteria')" />
-                    <x-text-input type="text" id="user_carpinteria" name="user_carpinteria"  class="block mt-1 w-full" />
+                    <x-input-label for="user_carpinteria_begin" :value="__('Cont. Carpinteria')" />
+                    <x-text-input type="text" id="user_carpinteria_begin" name="user_carpinteria" class="block mt-1 w-full" />
                     <x-input-error :messages="$errors->get('user_carpinteria')" class="mt-2" />
                 </div>
 

@@ -115,7 +115,8 @@
                     <span class='text-[11px]'>".$item->spanEstado."</span>
 
                     <span class='text-[11px] text-gray-400'>Residt Proyecto</span>
-                    <span class='text-[11px] font-medium text-gray-700 truncate'>".strtolower($item->user->nombre_completo ?? 'Sin asignar')."</span>
+                    <span class='text-[11px] font-medium text-gray-700 truncate'>".strtolower($item->proyecto->user->nombre_completo ?? 'Sin asignar')."</span>
+
                 </div>
 
                 <hr class='border-t border-gray-100 mb-2'>

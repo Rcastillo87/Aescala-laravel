@@ -1,7 +1,34 @@
 <!-- Modal -->
 <x-modal name="despachos-modal" maxWidth="6xl" :closeOnOutsideClick="false" :closeOnEscape="false">
     <div class="p-6">
+
         <h2 class="text-xl font-semibold mb-4">Despachos</h2>
+
+        {{-- Encabezado del proyecto --}}
+        <div id="encabezadoDespachos" class="mb-5 rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <h3 id="despachoProyecto" class="text-lg font-bold text-gray-800 mb-3"></h3>
+            <p class="text-sm text-gray-600 mb-3">
+                **Cliente:** <span id="despachoCliente" class="font-semibold text-gray-800"></span>
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="rounded-md bg-white border border-gray-200 p-3">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Residente</p>
+                    <p id="despachoResidente" class="text-sm font-medium text-gray-800 mt-1"></p>
+                </div>
+
+                <div class="rounded-md bg-white border border-gray-200 p-3">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Obra Blanca</p>
+                    <p id="despachoObraBlanca" class="text-sm font-medium text-gray-800 mt-1"></p>
+                </div>
+
+                <div class="rounded-md bg-white border border-gray-200 p-3">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Carpintería</p>
+                    <p id="despachoCarpinteria" class="text-sm font-medium text-gray-800 mt-1"></p>
+                </div>
+            </div>
+        </div>
+
         <div id="listaDespachos" class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2"></div>
         <div id="totalFacturado" class="flex w-full max-w-full my-2 justify-center"></div>
         <div class="flex justify-between">
