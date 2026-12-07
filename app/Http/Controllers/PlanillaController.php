@@ -63,17 +63,48 @@ class PlanillaController extends Controller
         $dataValorArea = ValorArea::where('area_min', '<=', $areaProyecto)->where('area_max', '>=', $areaProyecto)->latest('año')->first();
         $dataValorAreaEnchape = ValorAreaEnchape::where('area_min', '<=', $areaProyecto)->where('area_max', '>=', $areaProyecto)->latest('año')->first();
 
-        $valoresProyecto = PlanillaValorProyecto::where('id_proyecto', $id)->get()->keyBy('tipo');
+        $valoresProyecto = PlanillaValorProyecto::where('id_proyecto', $id)
+            ->get()
+            ->keyBy('tipo');
+
         $configProyecto = $valoresProyecto;
+
+        // Valor de respaldo para Obra blanca.
+        // Solo se calcula cuando no existe una configuración guardada.
+        $valorObraBlancaSugerido = null;
+
+        if (!$configProyecto->has(4)) {
+            $valorObraBlancaSugerido = $proyecto->entreProyecto()
+                ->where('id_entregable', 1)
+                ->selectRaw('COALESCE(SUM(valor_total * cantidad), 0) as total')
+                ->value('total');
+        }
 
         $cobros = $this->armarCobros($valoresProyecto->get(1), $planillasDb);
 
         $title = 'Planilla del Proyecto';
 
         return view('planilla.planillaProyecto',
-            compact('proyecto', 'departamentos', 'ubicacion', 'title', 'planillaEntregables', 'otroSi', 'tipos', 'unidades',
-            'configProyecto', 'dataValorArea', 'dataValorAreaEnchape', 'dataConfigPorcentajes', 'valOtrosis', 'cobros',
-            'valoresProyecto', 'entregableTipo5'));
+            compact(
+                'proyecto',
+                'departamentos',
+                'ubicacion',
+                'title',
+                'planillaEntregables',
+                'otroSi',
+                'tipos',
+                'unidades',
+                'configProyecto',
+                'dataValorArea',
+                'dataValorAreaEnchape',
+                'dataConfigPorcentajes',
+                'valOtrosis',
+                'cobros',
+                'valoresProyecto',
+                'entregableTipo5',
+                'valorObraBlancaSugerido'
+            )
+        );
     }
 
     public function savePlantilla(SavePlantillaRequest $request)

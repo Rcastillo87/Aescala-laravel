@@ -230,24 +230,40 @@
                             <span class="font-bold text-[#242e68] text-xs">{{ $cfg['label'] }}:</span>
                             <span class="bg-blue-50 text-blue-700 text-[9px] font-medium px-2 py-0.2 rounded-full">Tipo {{ $tipo }}</span>
                         </div>
-                        <div class="state-saved {{ isset($configProyecto[$tipo]) ? '' : 'hidden' }}">
-                            <div class="bg-green-50 border border-green-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
-                                <span class="saved-value text-xs font-bold text-green-800">{{ isset($configProyecto[$tipo]) ? '$ ' . number_format($configProyecto[$tipo]->valor, 0, ',', '.') : '' }}</span>
-                                @can('planilla.deleteConfigPlantilla')
-                                    <button type="button" class="btn-delete-config text-red-600 hover:bg-red-100 p-1 rounded text-xs" data-tipo="{{ $tipo }}" title="Eliminar">🗑️</button>
+                        
+                        @if(isset($configProyecto[$tipo]))
+                            <div class="state-saved">
+                                <div class="bg-green-50 border border-green-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                    <span class="saved-value text-xs font-bold text-green-800">
+                                        $ {{ number_format($configProyecto[$tipo]->valor, 0, ',', '.') }}
+                                    </span>
+                                    @can('planilla.deleteConfigPlantilla')
+                                        <button type="button"
+                                            class="btn-delete-config text-red-600 hover:bg-red-100 p-1 rounded text-xs"
+                                            data-tipo="{{ $tipo }}"
+                                            title="Eliminar">🗑️</button>
+                                    @endcan
+                                </div>
+                            </div>
+                        @else
+                            <div class="state-suggested">
+                                @can('planilla.saveConfigPlantilla')
+                                    <div class="flex gap-1.5">
+                                        <div class="w-full">
+                                            <input type="number"
+                                                step="any"
+                                                class="moneda-cop suggested-value-input w-full border border-gray-300 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-[#242e68]"
+                                                value="{{ $tipo == 4 ? ($valorObraBlancaSugerido ?? 0) : $cfg['suggested'] }}"
+                                                placeholder="Editable">
+                                        </div>
+                                        <button type="button"
+                                            class="btn-accept-config bg-[#242e68] hover:bg-[#1a2150] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium shrink-0"
+                                            data-tipo="{{ $tipo }}"
+                                            title="Guardar">💾 Guardar</button>
+                                    </div>
                                 @endcan
                             </div>
-                        </div>
-                        <div class="state-suggested {{ isset($configProyecto[$tipo]) ? 'hidden' : '' }}">
-                            @can('planilla.saveConfigPlantilla')
-                                <div class="flex gap-1.5">
-                                    <div class="w-full"><input type="number" step="any" class="moneda-cop suggested-value-input w-full border border-gray-300 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-[#242e68]" value="{{ $cfg['suggested'] }}" placeholder="Editable"></div>
-                                    <button type="button" class="btn-accept-config bg-[#242e68] hover:bg-[#1a2150] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium shrink-0" data-tipo="{{ $tipo }}" title="Guardar">💾 Guardar</button>
-                                </div>
-                            @else
-                                <div class="flex gap-1.5"> ...input y botón Guardar... </div>
-                            @endcan
-                        </div>
+                        @endif
                     </div>
                 @endforeach
 

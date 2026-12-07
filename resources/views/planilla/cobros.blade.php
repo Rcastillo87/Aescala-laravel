@@ -42,7 +42,7 @@
                     {{-- Header del Grupo con botones únicos --}}
                     <div class="mt-4 mb-2 flex items-center justify-between border-b pb-1">
                         <div class="text-sm font-bold text-[#242e68] uppercase tracking-wide">
-                            ENTREGABLES - {{ $tipoNombre }}
+                            {{ $tipoNombre }}
                         </div>
                         @if($puedeEditarGrupo && auth()->user()->can('planilla.savePlantilla'))
                             <div class="flex items-center gap-2">
@@ -130,7 +130,7 @@
             {{-- BLOQUE TIPO 5 --}}
             @if(!empty($cobros['tipo5']))
                 <div class="mt-6 mb-2 text-sm font-bold text-[#242e68] uppercase tracking-wide border-b pb-1">
-                    Porcentajes (Tipo 5)
+                    Planilla Base de Proyecto
                 </div>
                 <ul class="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:mt-0 xl:grid-cols-1 xl:gap-0">
                     @foreach ($cobros['tipo5'] as $it)
