@@ -127,7 +127,7 @@
             $sugeridosCount = $dataConfigPorcentajes ? $dataConfigPorcentajes->count() : 0;
             @endphp
 
-            <div class="space-y-3 w-full mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full mb-4 items-start">
                 {{-- Tipo 1: Presupuesto Por Proyecto --}}
                 <div class="config-block bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm"
                     data-tipo="1"
@@ -292,6 +292,53 @@
                 @method('DELETE')
                 <button type="submit"></button>
             </form>
+
+            {{-- OTROSÍS DEL PROYECTO --}}
+            @if($otroSi->isNotEmpty())
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <div class="mb-3">
+                        <h2 class="text-lg font-bold text-[#242e68]">
+                            Otrosís del Proyecto
+                        </h2>
+                        <p class="text-xs text-gray-500">
+                            Documentos y valores adicionales del proyecto.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        @foreach ($otroSi as $dato)
+                            <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="text-sm font-bold text-gray-800">
+                                        Otrosí N° {{ $dato->numero }}
+                                    </span>
+                                    <span class="text-[10px] font-medium text-green-700 bg-green-50 px-2 py-1 rounded-full">
+                                        Registrado
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <p class="text-[10px] text-gray-500 uppercase font-semibold">
+                                            Valor
+                                        </p>
+                                        <p class="text-sm font-bold text-gray-800">
+                                            $ {{ number_format($dato->total_deve, 0, '.', ',') }}
+                                        </p>
+                                    </div>
+
+                                    <a href="{{ route('otro_si.otroSiPdf', $dato->id) }}"
+                                        target="_blank"
+                                        class="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-white bg-[#242e68] hover:bg-[#1a2150] rounded-lg">
+                                        📄 Ver PDF
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
         </div>
 
         <hr class="my-4 border-gray-200">
@@ -318,45 +365,6 @@
 
         {{-- Tabla de Cobros Unificada --}}
         @include('planilla.cobros')
-
-        <hr class="my-4 border-gray-200">
-
-        {{-- OTROSÍS --}}
-        <div class="lg:grid-cols-2 gap-2 mb-2 @if($otroSi->isEmpty()) hidden @else grid @endif">
-            <div class="rounded-xl border border-gray-200 shadow-md bg-white p-4">
-                <h2 class="text-lg font-semibold mb-3">Otrosís del Proyecto</h2>
-                <table class="w-full text-sm text-center">
-                    <thead class="bg-green-700 text-white text-xs uppercase">
-                        <tr>
-                            <th class="p-3">Concepto</th>
-                            <th class="p-3">Valor</th>
-                            <th class="p-3">Opciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($otroSi as $dato)
-                            <tr class="border-t">
-                                <td class="p-3">Otrosí N° {{ $dato->numero }}</td>
-                                <td class="p-3">$ {{ number_format($dato->total_deve, 0, '.', ',') }}</td>
-                                <td class="p-1">
-                                    <div class="flex items-center justify-center space-x-2">
-                                        <a data-tooltip-target="tooltip-hover-contratoPdf-{{ $dato->id }}" data-tooltip-trigger="hover" href="{{ route('otro_si.otroSiPdf', $dato->id) }}" target="_blank" class="flex items-center justify-center w-10 h-10 text-white bg-slate-700 hover:bg-white hover:text-slate-800 border-2 border-slate-800 focus:ring-4 focus:outline-none focus:ring-slate-300 font-medium rounded-full text-sm dark:bg-slate-600 dark:hover:bg-slate-700 dark:focus:ring-slate-800">
-                                            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-                                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7h1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h11.5M7 14h6m-6 3h6m0-10h.5m-.5 3h.5M7 7h3v3H7V7Z"></path>
-                                            </svg>
-                                        </a>
-                                        <div id="tooltip-hover-contratoPdf-{{ $dato->id }}" role="tooltip" class="absolute z-10 invisible inline-block px-3 py-2 text-sm font-medium border-2 bg-white text-gray-900 rounded-lg shadow-xs tooltip dark:bg-gray-700 opacity-0">
-                                            PDF Contrato
-                                            <div class="tooltip-arrow" data-popper-arrow=""></div>
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
 
     {{-- MODAL: Porcentajes del Proyecto Planilla Base --}}
     <x-modal name="modalPorcentajesTipo5-modal" maxWidth="2xl" :closeOnOutsideClick="false" :closeOnEscape="true">

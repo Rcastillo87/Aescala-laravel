@@ -128,6 +128,8 @@ class CarteraController extends Controller
             $otrosiNumeros = [];
             $otrosiIds = []; // NUEVO: Para guardar los IDs
             $otrosiTieneRefe = []; // <-- NUEVO
+            $otrosiRefeGrid   = [];
+            $otrosiSigno      = [];
             $tieneCobrosRefe = CobroRefe::where('id_proyecto', $id)->exists(); // NUEVO: Verificar si hay cobros
 
             $lineDeveOtrosi = Otrosi::with('otrosi_refe')
@@ -135,23 +137,40 @@ class CarteraController extends Controller
                 ->where('estado', 1)
                 ->orderBy('numero', 'asc')
                 ->get()
-                ->map(function ($item) use (&$lineDeveTTOtroSi, &$flag, &$otrosiNumeros, &$otrosiIds, &$otrosiTieneRefe) {
-                    $otrosiIds[] = $item->id; // NUEVO: Guardar ID
-                    $otrosiTieneRefe[] = ($item->totalRefeOtroSi > 0);
-                    $otrosiNumeros[] = $item->numero;
-                    $b = $item->totalDeve;
-                    $a = $item->totalRefeOtroSi;
+                ->map(function ($item) use (&$lineDeveTTOtroSi, &$flag, &$otrosiNumeros, &$otrosiIds, &$otrosiTieneRefe, &$otrosiRefeGrid, &$otrosiSigno) {
+                    $otrosiIds[] = $item->id;
+                    $b = $item->totalDeve ?? 0;
+                    $a = $item->totalRefeOtroSi ?? 0;
+                    $otrosiTieneRefe[] = ($a != 0);
+                    $otrosiNumeros[]   = $item->numero;
+                    $otrosiSigno[]     = $b < 0 ? -1 : 1;
                     $c = $b - $a;
-                    if ($c == 0) {
+
+                    $esCompleto = ($c == 0);
+                    if ($esCompleto) {
                         $line = [0, 0, 0, 0, 0, 0];
                     } else {
-                        $line = [0, -$c, -$c, -$c, -$c, -$c];
+                        $line = [0, -abs($c), -abs($c), -abs($c), -abs($c), -abs($c)];
                         $flag = 0;
                     }
 
                     $refe = $item->otrosi_refe()->get();
+
+                    $gridRow = $esCompleto
+                        ? [true, true, true, true, true, true]
+                        : [true, false, false, false, false, false];
+
+                    if (!$esCompleto) {
+                        foreach ($refe as $r) {
+                            if ($r->referencia >= 1 && $r->referencia <= 5) {
+                                $gridRow[$r->referencia] = true;
+                            }
+                        }
+                    }
+                    $otrosiRefeGrid[] = $gridRow;
+
                     if ($refe->isEmpty()) {
-                        $array = array_fill(0, 5, -$b);
+                        $array = array_fill(0, 5, -abs($b));
                         return array_merge([0], $array);
                     } else {
                         foreach ($refe as $data) {
@@ -222,9 +241,11 @@ class CarteraController extends Controller
                     "valance_pro" => $valance,
                     "soporteFact" => $proyecto->soporteFact,
                     'otrosi_numeros'  => $otrosiNumeros,
-                    'otrosi_ids'      => $otrosiIds, // NUEVO
-                    'otrosi_tiene_refe' => $otrosiTieneRefe, // <-- NUEVO
-                    'tiene_cobros_refe' => $tieneCobrosRefe, // NUEVO
+                    'otrosi_ids'      => $otrosiIds,
+                    'otrosi_tiene_refe' => $otrosiTieneRefe,
+                    'otrosi_refe_grid'  => $otrosiRefeGrid,
+                    'otrosi_signo'      => $otrosiSigno,
+                    'tiene_cobros_refe' => $tieneCobrosRefe,
                 ]
             ], 200);
         } catch (\Throwable $e) {

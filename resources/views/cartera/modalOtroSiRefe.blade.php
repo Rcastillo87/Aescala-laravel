@@ -12,7 +12,7 @@
 
                 <div class="max-w-full p-2 shrink-0 w-full md:flex-0">
                     <x-input-label for="valor" :value="__('Valor de Referencia *')" />
-                    <x-text-input  min="1" class="block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-300 focus:border-blue-400 mt-1 moneda-cop"
+                    <x-text-input class="block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-300 focus:border-blue-400 mt-1 moneda-cop"
                         type="number" name="valor_referecia" id="valor_referecia" placeholder="Ej: 200000" required/>
                         <p id="txlabelValor"></p>
                 </div>

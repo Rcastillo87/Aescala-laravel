@@ -48,15 +48,13 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function formatCurrency(value) {
-    const num =
-        typeof value === 'number'
-            ? value
-            : parseFloat(value) || 0;
-
-    return '$ ' + num.toLocaleString('es-CO', {
+    const num = typeof value === 'number' ? value : parseFloat(value) || 0;
+    const abs = Math.abs(num);
+    const formatted = abs.toLocaleString('es-CO', {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2
     });
+    return (num < 0 ? '-$ ' : '$ ') + formatted;
 }
 
 document.addEventListener('input', function (e) {

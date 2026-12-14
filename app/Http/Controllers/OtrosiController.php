@@ -295,7 +295,7 @@ class OtrosiController extends Controller
         Gate::authorize('cartera.save');
         $val = [
             'id_proyecto'  => ['required', 'integer', Rule::exists('proyectos', 'id')],
-            'valor_referecia' => [ 'required', 'integer', 'min:1'],
+            'valor_referecia' => [ 'required', 'integer', 'not_in:0'],
             'referencia' => [ 'required', 'integer', 'min:1'],
             'numero' => [ 'required', 'integer', 'min:1'],
         ];
@@ -322,6 +322,19 @@ class OtrosiController extends Controller
                     'status'  => false,
                     'message' => 'No se encontró el otrosí N° ' . $request->numero . ' para este proyecto.',
                 ], 404);
+            }
+
+            $totalDeve = $otrosi->totalDeve ?? 0;
+            if ($totalDeve != 0) {
+                $signoOtrosi = $totalDeve < 0 ? -1 : 1;
+                $signoValor  = $request->valor_referecia < 0 ? -1 : 1;
+                if ($signoOtrosi !== $signoValor) {
+                    DB::rollBack();
+                    return response()->json([
+                        'status'  => false,
+                        'message' => 'El signo del valor no corresponde al tipo de otrosí.',
+                    ], 422);
+                }
             }
             
             OtrosiRefe::create([

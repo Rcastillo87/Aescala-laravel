@@ -417,8 +417,9 @@ async function loadCartera(id) {
                 } else if (val > 2) {
                     numReal = (data.otrosi_numeros ?? [])[index0 - 1];
                     let idReal = (data.otrosi_ids ?? [])[index0 - 1];
-                    let tieneRefe = (data.otrosi_tiene_refe ?? [])[index0 - 1]; // <-- NUEVO
-                    tx = 'Costo del Otrosi N ' + (numReal ?? index0);
+                    let tieneRefe = (data.otrosi_tiene_refe ?? [])[index0 - 1];
+                    const signoRow = (data.otrosi_signo ?? [])[index0 - 1] ?? 1;
+                    tx = (signoRow < 0 ? 'Descuento Otrosi N ' : 'Costo del Otrosi N ') + (numReal ?? index0);
 
                     // CAMBIO: Agregamos la condición 'tieneRefe'
                     if (!data.tiene_cobros_refe && idReal && tieneRefe) {
@@ -499,7 +500,10 @@ async function loadCartera(id) {
                         return;
                     }
 
-                    if ( valor >= 0 ) {
+                    const gridRow = (data.otrosi_refe_grid ?? [])[index0 - 1];
+                    const configurada = gridRow ? gridRow[index] === true : valor >= 0;
+
+                    if (configurada) {
                         let valorNumerico = parseFloat(valor) || 0;
                         relacionHTML += `<td class="p-3">${formatCurrency(valorNumerico)}</td>`;
                     } else {
@@ -510,13 +514,21 @@ async function loadCartera(id) {
                                         const max = ${Math.abs(valor)};
                                         const referencia = ${index};
                                         const numero = ${numReal};
+                                        const signo = ${(data.otrosi_signo ?? [])[index0 - 1] ?? 1};
                                         document.getElementById('referencia').value = referencia;
                                         document.getElementById('numero').value = numero;
-                                        document.getElementById('txTitlePagoRefe').innerHTML = \`Crear Referencia de Pago del Otrosi N \${referencia}\`;
+                                        document.getElementById('txTitlePagoRefe').innerHTML = \`Crear Referencia de Pago del Otrosi N \${numero}\`;
                                         const input = document.getElementById('valor_referecia');
-                                        input.max = max;
-                                        input.value = max;
-                                        let label = formatCurrency(max);
+                                        if (signo < 0) {
+                                            input.min = -max;
+                                            input.max = -1;
+                                            input.value = -max;
+                                        } else {
+                                            input.min = 1;
+                                            input.max = max;
+                                            input.value = max;
+                                        }
+                                        let label = formatCurrency(signo < 0 ? -max : max);
                                         document.getElementById('txlabelValor').innerHTML =
                                             \`<span class='font-medium text-sm text-gray-400'>
                                                 Valor Maximo:
