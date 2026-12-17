@@ -373,8 +373,14 @@ document.addEventListener("DOMContentLoaded", () => {
                         const input = li.querySelector(".suggested-porcentage-input");
                         const porcentage = input.value.trim();
                         const enPesosInput = li.querySelector(".suggested-en-pesos");
+                        const contratistaInput = li.querySelector(".suggested-contratista-input");
                         if (porcentage === "" || isNaN(Number(porcentage))) { hasError = true; return; }
-                        conceptos.push({ concepto, porcentage: Number(porcentage), en_pesos: Number(enPesosInput.value) });
+                        conceptos.push({
+                            concepto,
+                            porcentage: Number(porcentage),
+                            en_pesos: Number(enPesosInput.value),
+                            es_contratista: contratistaInput && contratistaInput.checked ? 1 : 0,
+                        });
                     });
                     if (hasError) { Swal.fire("Error", "Todos los porcentajes deben ser válidos", "error"); return; }
                     if (conceptos.length === 0) { Swal.fire("Error", "Debe existir al menos un concepto", "warning"); return; }

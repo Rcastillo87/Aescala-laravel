@@ -87,7 +87,11 @@
                                     <span class="{{ $labelClase }}">Valor del ítem</span>
                                     <p class="whitespace-nowrap text-sm font-semibold text-gray-700">{{ $fmt($it['tope']) }}</p>
                                 </div>
-
+                                @if(in_array((int)$it['tipo'], [1, 4], true))
+                                    <div class="min-w-0"></div>
+                                    <div class="col-span-2 min-w-0 xl:col-span-1"></div>
+                                    <div class="min-w-0"></div>
+                                @else
                                 <div class="min-w-0">
                                     <label class="{{ $labelClase }}" for="cobro-valor-{{ $it['tipo'] }}-{{ $it['idx'] }}">Valor a cobrar</label>
                                     <select name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][valor_cobrar]" id="cobro-valor-{{ $it['tipo'] }}-{{ $it['idx'] }}" data-tope="{{ $it['tope'] }}" class="valor-select h-10 w-full rounded-lg border border-gray-300 px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#242e68] disabled:bg-gray-100 disabled:text-gray-500 {{ $it['canValor'] ? '' : 'hidden' }}">
@@ -111,13 +115,14 @@
                                             </label>
                                         @endforeach
                                     </div>
-                                    @if ($it['aprobacion'] > 0) <p class="mt-0.5 text-xs text-green-700">A pagar: {{ $fmt($it['valor_aprobado']) }}</p> @endif
+                                    @if ($it['aprobacion'] > 0 || $it['estado'] === 'pagado') <p class="mt-0.5 text-xs text-green-700">A pagar: {{ $fmt($it['valor_aprobado']) }}</p> @endif
                                 </div>
 
                                 <div class="min-w-0">
                                     <label class="{{ $labelClase }}" for="cobro-fecha-{{ $it['tipo'] }}-{{ $it['idx'] }}">Fecha de pago</label>
                                     <input type="date" id="cobro-fecha-{{ $it['tipo'] }}-{{ $it['idx'] }}" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago]" value="{{ $it['fecha_pago'] }}" @disabled(!$it['canFecha']) class="h-10 w-full rounded-lg border border-gray-300 px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#242e68] disabled:bg-gray-100 disabled:text-gray-500">
                                 </div>
+                                @endif
                                 <div class="hidden justify-center xl:flex">
                                     <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $badgeClase }}">{{ $badgeTxt }}</span>
                                 </div>
@@ -150,7 +155,6 @@
                                 </div>
                             </div>
                             <div class="min-w-0 xl:text-right"><span class="{{ $labelClase }}">Valor del ítem</span><p class="whitespace-nowrap text-sm font-semibold text-gray-700">{{ $fmt($it['tope']) }}</p></div>
-                            
                             <div class="min-w-0">
                                 <label class="{{ $labelClase }}" for="cobro-valor-{{ $it['tipo'] }}-{{ $it['idx'] }}">Valor a cobrar</label>
                                 <select name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][valor_cobrar]" id="cobro-valor-{{ $it['tipo'] }}-{{ $it['idx'] }}" data-tope="{{ $it['tope'] }}" class="valor-select h-10 w-full rounded-lg border border-gray-300 px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#242e68] disabled:bg-gray-100 disabled:text-gray-500 {{ $it['canValor'] ? '' : 'hidden' }}">
@@ -171,7 +175,7 @@
                                         </label>
                                     @endforeach
                                 </div>
-                                @if ($it['aprobacion'] > 0) <p class="mt-0.5 text-xs text-green-700">A pagar: {{ $fmt($it['valor_aprobado']) }}</p> @endif
+                                @if ($it['aprobacion'] > 0 || $it['estado'] === 'pagado') <p class="mt-0.5 text-xs text-green-700">A pagar: {{ $fmt($it['valor_aprobado']) }}</p> @endif
                             </div>
                             <div class="min-w-0">
                                 <label class="{{ $labelClase }}" for="cobro-fecha-{{ $it['tipo'] }}-{{ $it['idx'] }}">Fecha de pago</label>

@@ -235,6 +235,10 @@
         Si el valor es menos de $10.000.000COP, su totalidad debe ser cancelada antes de iniciar la obra en su 100%.
     </p>
 
+    <p>
+        En caso de que el otrosí contemple una cantidad considerable de trabajos adicionales relacionados con carpintería, las partes acuerdan que el plazo inicialmente establecido para la ejecución y entrega del proyecto podrá estar sujeto a modificaciones, teniendo en cuenta el volumen, la complejidad, los tiempos de fabricación, suministro e instalación de dichos adicionales.
+    </p>
+    
     <p style="margin-top: 10px;">{{ $ciudad_dpt }}, {{ $fecha_otro_si }}</p>
 
     <table class="firmas">

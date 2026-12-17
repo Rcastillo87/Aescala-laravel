@@ -395,7 +395,17 @@
                                     $totalPorcentaje += ($enPesos == 1) ? 0 : $porcentajeItem;
                                 @endphp
                                 <li class="grid grid-cols-[minmax(0,1fr)_55px_95px] sm:grid-cols-[minmax(0,1fr)_70px_110px] md:grid-cols-[minmax(0,1fr)_80px_120px] gap-2 text-sm items-start">
-                                    <span class="text-gray-700 min-w-0 break-words">{{ $item['concepto'] ?? '' }}</span>
+                                    <span class="text-gray-700 min-w-0 break-words">
+                                        {{ $item['concepto'] ?? '' }}
+                                        @if((int)($item['es_contratista'] ?? 0) === 1)
+                                            <span class="ml-1 inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white align-middle">
+                                                <svg class="h-2 w-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                                </svg>
+                                                Pago Fijo
+                                            </span>
+                                        @endif
+                                    </span>
                                     <span class="text-right text-gray-700 whitespace-nowrap">{{ ($enPesos == 0) ? $porcentajeItem . '%' : '-' }}</span>
                                     <span class="text-right font-semibold text-green-800 whitespace-nowrap">$ {{ number_format((($enPesos == 0) ? $montoItem : $porcentajeItem), 0, ',', '.') }}</span>
                                 </li>
@@ -426,6 +436,15 @@
                                             @if ($c->en_pesos == 0) <span class="text-gray-500">%</span> @else <span class="text-gray-500">$</span> @endif
                                         </div>
                                         <input type="hidden" class="suggested-en-pesos" value="{{ $c->en_pesos }}">
+                                        <label class="suggested-contratista-label inline-flex items-center cursor-pointer select-none" title="Si se activa, el valor queda aprobado automáticamente y nadie puede manipularlo.">
+                                            <input type="checkbox" class="suggested-contratista-input peer sr-only">
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-gray-600 transition-all hover:border-emerald-600 hover:text-emerald-700 peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-1">
+                                                <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                                </svg>
+                                                <span>Pago Fijo</span>
+                                            </span>
+                                        </label>
                                         <button type="button" class="remove-suggested-item text-red-500 hover:text-red-700 px-1" title="Eliminar">✕</button>
                                     </li>
                                 @endforeach

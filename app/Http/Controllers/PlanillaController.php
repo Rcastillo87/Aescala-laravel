@@ -161,9 +161,31 @@ class PlanillaController extends Controller
             $userId = Auth::id();
 
             if ((int) $data['tipo'] === 3) {
+                $cfg1 = PlanillaValorProyecto::where('id_proyecto', $data['id_proyecto'])->where('tipo', 1)->first();
+                $valorBase = $cfg1 ? (float) $cfg1->valor : 0;
+
+                $items = collect($data['conceptos'])->map(function ($c) use ($valorBase, $userId) {
+                    $esContratista = !empty($c['es_contratista']) ? 1 : 0;
+
+                    $item = [
+                        'concepto'       => $c['concepto'],
+                        'porcentage'     => $c['porcentage'],
+                        'en_pesos'       => $c['en_pesos'],
+                        'es_contratista' => $esContratista,
+                    ];
+
+                    if ($esContratista && $valorBase > 0) {
+                        $tope = PlanillaEntregables::montoItem($item, $valorBase);
+                        $item['valor_cobrar']     = $tope;
+                        $item['valor_cobrar_por'] = $userId;
+                    }
+
+                    return $item;
+                })->values()->toArray();
+
                 PlanillaEntregables::updateOrCreate(
                     ['id_proyecto' => $data['id_proyecto'], 'tipo' => 5],
-                    ['id_user' => $userId, 'items' => $data['conceptos']]
+                    ['id_user' => $userId, 'items' => $items]
                 );
             } else {
                 PlanillaValorProyecto::updateOrCreate(
@@ -220,6 +242,10 @@ class PlanillaController extends Controller
             $valorBase = $cfg1 ? (float) $cfg1->valor : 0; 
 
             foreach ($data['cobros'] as $tipoFila => $itemsCobros) {
+                if (in_array((int)$tipoFila, [1, 4], true)) {
+                    continue; // Sin ciclo de aprobación — no se procesan cambios
+                }
+
                 $planilla = PlanillaEntregables::where('id_proyecto', $proyecto->id)->where('tipo', $tipoFila)->lockForUpdate()->first();
                 if (!$planilla) continue;
 
@@ -231,6 +257,12 @@ class PlanillaController extends Controller
                     if (!isset($itemsGuardados[$idx])) continue;
 
                     $itemBase = $itemsGuardados[$idx];
+
+                    // Items con control contratista: no se permite manipulación.
+                    if ($esTipo5 && (int)($itemBase['es_contratista'] ?? 0) === 1) {
+                        continue;
+                    }
+
                     $nombreItem = $esTipo5 ? ($itemBase['concepto'] ?? ($idx + 1)) : ($itemBase['descripccion'] ?? ($idx + 1));
                     $etq = 'Ítem "' . $nombreItem . '"';
                     
@@ -382,27 +414,63 @@ class PlanillaController extends Controller
             }
 
             foreach ($planilla->items as $idx => $item) {
+
                 $tope = $esTipo5 ? PlanillaEntregables::montoItem($item, $valorBase) : (int)round(($item['cantidad'] ?? 0) * ($item['valor_uni'] ?? 0));
                 $c = PlanillaEntregables::normalizarCobro($item);
-                
-                $bloqueado  = $c['fecha_pago'] !== null;
-                $tieneValor = $c['valor_cobrar'] !== null;
 
-                $canValor = $puede['valor'] && !$bloqueado && $c['aprobacion'] === 0;
-                $canAprob = $puede['aprob'] && !$bloqueado && $tieneValor;
-                $canFecha = $puede['fecha'] && $tieneValor && $c['aprobacion'] > 0;
+                $esSinAprobacion = in_array((int)$tipo, [1, 4], true);
 
-                $aprobado = PlanillaEntregables::valorAprobado($c['valor_cobrar'], $c['aprobacion']);
-                $estado = $bloqueado ? 'pagado' : ($c['aprobacion'] > 0 ? 'aprobado' : ($tieneValor ? 'cobrado' : 'pendiente'));
+                if ($esSinAprobacion) {
+                    // Tipos 1 y 4: pagado directo, sin ciclo de aprobación
+                    $c['valor_cobrar'] = $tope;
+                    $c['aprobacion']   = 0;
+                    $c['fecha_pago']   = null;
 
-                if ($tieneValor) { $resultado['hay'] = true; $resultado['totales']['cobrado'] += $c['valor_cobrar']; }
-                if ($c['aprobacion'] > 0) {
-                    $resultado['totales']['n_aprobados']++;
-                    $resultado['totales']['aprobado'] += $aprobado;
-                    if ($bloqueado) $resultado['totales']['pagado'] += $aprobado;
-                    else $resultado['totales']['por_pagar'] += $aprobado;
+                    $bloqueado  = true;
+                    $tieneValor = $tope > 0;
+                    $canValor   = false;
+                    $canAprob   = false;
+                    $canFecha   = false;
+                    $aprobado   = $tope;
+                    $estado     = 'pagado';
+
+                    if ($tope > 0) {
+                        $resultado['hay'] = true;
+                        $resultado['totales']['cobrado'] += $tope;
+                        $resultado['totales']['n_aprobados']++;
+                        $resultado['totales']['aprobado'] += $tope;
+                        $resultado['totales']['pagado'] += $tope;
+                    }
+                } else {
+                    $esContratista = $esTipo5 && (int)($item['es_contratista'] ?? 0) === 1;
+
+                    if ($esContratista) {
+                        $c['valor_cobrar'] = $tope;
+                        $c['aprobacion']   = 0;
+                        $c['fecha_pago']   = null;
+                    }
+
+                    $bloqueado  = $c['fecha_pago'] !== null || $esContratista;
+                    $tieneValor = $c['valor_cobrar'] !== null;
+
+                    $canValor = !$esContratista && $puede['valor'] && !$bloqueado && $c['aprobacion'] === 0;
+                    $canAprob = !$esContratista && $puede['aprob'] && !$bloqueado && $tieneValor;
+                    $canFecha = !$esContratista && $puede['fecha'] && $tieneValor && $c['aprobacion'] > 0;
+
+                    $aprobado = $esContratista
+                        ? $tope
+                        : PlanillaEntregables::valorAprobado($c['valor_cobrar'], $c['aprobacion']);
+                    $estado = $bloqueado ? 'pagado' : ($c['aprobacion'] > 0 ? 'aprobado' : ($tieneValor ? 'cobrado' : 'pendiente'));
+
+                    if ($tieneValor) { $resultado['hay'] = true; $resultado['totales']['cobrado'] += $c['valor_cobrar']; }
+                    if ($c['aprobacion'] > 0 || $esContratista) {
+                        $resultado['totales']['n_aprobados']++;
+                        $resultado['totales']['aprobado'] += $aprobado;
+                        if ($bloqueado) $resultado['totales']['pagado'] += $aprobado;
+                        else $resultado['totales']['por_pagar'] += $aprobado;
+                    }
+                    if ($canValor || $canAprob || $canFecha) $resultado['puedeGuardar'] = true;
                 }
-                if ($canValor || $canAprob || $canFecha) $resultado['puedeGuardar'] = true;
 
                 $datosItem = [
                     'tipo'           => $tipo,
