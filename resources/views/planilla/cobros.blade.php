@@ -7,7 +7,7 @@
             'aprobado'  => ['Aprobado',    'bg-amber-100 text-amber-800'],
             'pagado'    => ['Pagado',      'bg-green-100 text-green-800'],
         ];
-        $cols = 'xl:grid-cols-[minmax(0,1fr)_110px_140px_200px_140px_100px]';
+        $cols = 'xl:grid-cols-[minmax(0,1fr)_110px_160px_200px_160px_100px]';
         $labelClase = 'xl:hidden block text-xs font-medium text-gray-500 mb-1';
         $t = $cobros['totales'];
     @endphp
@@ -25,9 +25,9 @@
             <div class="hidden gap-3 border-b border-gray-200 px-3 pb-2 text-xs font-semibold text-gray-500 xl:grid {{ $cols }}">
                 <span>Concepto</span>
                 <span class="text-right">Valor del ítem</span>
-                <span>Valor a cobrar</span>
-                <span>Aprobación</span>
-                <span>Fecha de pago</span>
+                <span>Forma de pago</span>
+                <span>Confirmación</span>
+                <span>Fecha(s) de pago</span>
                 <span class="text-center">Estado</span>
             </div>
 
@@ -38,20 +38,15 @@
                         $tipoNombre = \App\Models\PlanillaEntregables::$txTipo[$tipo] ?? 'Desconocido';
                         $puedeEditarGrupo = collect($items)->every('puedeEditar');
                     @endphp
-                    
-                    {{-- Header del Grupo con botones únicos --}}
+
                     <div class="mt-4 mb-2 flex items-center justify-between border-b pb-1">
                         <div class="text-sm font-bold text-[#242e68] uppercase tracking-wide">
                             {{ $tipoNombre }}
                         </div>
                         @if($puedeEditarGrupo && auth()->user()->can('planilla.savePlantilla'))
                             <div class="flex items-center gap-2">
-                                <button type="button" class="edit-entregable text-blue-600 hover:bg-blue-100 p-1 rounded text-xs font-medium flex items-center gap-1" data-tipo="{{ $tipo }}" title="Editar este grupo">
-                                    ✏️ Editar
-                                </button>
-                                <button type="button" class="delete-entregable text-red-600 hover:bg-red-100 p-1 rounded text-xs font-medium flex items-center gap-1" data-tipo="{{ $tipo }}" title="Eliminar este grupo">
-                                    🗑️ Eliminar
-                                </button>
+                                <button type="button" class="edit-entregable text-blue-600 hover:bg-blue-100 p-1 rounded text-xs font-medium flex items-center gap-1" data-tipo="{{ $tipo }}" title="Editar este grupo">✏️ Editar</button>
+                                <button type="button" class="delete-entregable text-red-600 hover:bg-red-100 p-1 rounded text-xs font-medium flex items-center gap-1" data-tipo="{{ $tipo }}" title="Eliminar este grupo">🗑️ Eliminar</button>
                             </div>
                         @endif
                     </div>
@@ -60,16 +55,14 @@
                         @foreach ($items as $it)
                             @php
                                 [$badgeTxt, $badgeClase] = $badges[$it['estado']];
-                                if ($it['estado'] === 'aprobado') $badgeTxt .= ' ' . $it['aprobacion'] . '%';
+                                if ($it['estado'] === 'aprobado') $badgeTxt .= ' ' . $it['confirmacion'] . '%';
                             @endphp
                             <li class="cobro-item relative grid grid-cols-2 items-start gap-3 rounded-xl border border-gray-200 bg-white p-3 {{ $cols }} xl:items-center xl:rounded-none xl:border-0 xl:border-b xl:px-3 xl:py-2" data-idx="{{ $it['idx'] }}" data-tipo="{{ $it['tipo'] }}">
-                                
+
                                 <div class="col-span-2 min-w-0 xl:col-span-1">
                                     <div class="flex items-start justify-between gap-2">
                                         <div>
                                             <p class="min-w-0 break-words text-sm font-semibold text-gray-800">{{ $it['concepto'] }}</p>
-                                            
-                                            {{-- INFORMACIÓN DETALLADA --}}
                                             <p class="text-xs text-gray-500 mt-0.5">
                                                 {{ $it['cantidad'] }} {{ $unidades[$it['unidad']] ?? 'Unid' }} x {{ $fmt($it['valor_uni']) }} c/u
                                             </p>
@@ -87,42 +80,103 @@
                                     <span class="{{ $labelClase }}">Valor del ítem</span>
                                     <p class="whitespace-nowrap text-sm font-semibold text-gray-700">{{ $fmt($it['tope']) }}</p>
                                 </div>
+
                                 @if(in_array((int)$it['tipo'], [1, 4], true))
                                     <div class="min-w-0"></div>
                                     <div class="col-span-2 min-w-0 xl:col-span-1"></div>
                                     <div class="min-w-0"></div>
                                 @else
-                                <div class="min-w-0">
-                                    <label class="{{ $labelClase }}" for="cobro-valor-{{ $it['tipo'] }}-{{ $it['idx'] }}">Valor a cobrar</label>
-                                    <select name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][valor_cobrar]" id="cobro-valor-{{ $it['tipo'] }}-{{ $it['idx'] }}" data-tope="{{ $it['tope'] }}" class="valor-select h-10 w-full rounded-lg border border-gray-300 px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#242e68] disabled:bg-gray-100 disabled:text-gray-500 {{ $it['canValor'] ? '' : 'hidden' }}">
-                                        <option value="0" @selected(($it['valor_cobrar'] == 0) || $it['valor_cobrar'] === null)>0</option>
-                                        <option value="{{ $it['tope'] }}" @selected($it['valor_cobrar'] === $it['tope'])>{{ $fmt($it['tope']) }}</option>
-                                        <option value="{{ $it['tope'] / 2 }}" @selected($it['valor_cobrar'] == $it['tope'] / 2)>{{ $fmt($it['tope'] / 2) }}</option>
-                                    </select>
-                                    <span id="cobro-valor-label-{{ $it['tipo'] }}-{{ $it['idx'] }}" class="valor-label h-10 flex items-center px-2 text-sm font-semibold text-gray-800 bg-gray-50 border border-gray-300 rounded-lg {{ $it['canValor'] ? 'hidden' : '' }}">
-                                        {{ $it['valor_cobrar'] ? $fmt($it['valor_cobrar']) : '$ 0' }}
-                                    </span>
-                                    <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][valor_cobrar]" id="cobro-valor-hidden-{{ $it['tipo'] }}-{{ $it['idx'] }}" value="{{ $it['valor_cobrar'] ?? 0 }}" {{ $it['canValor'] ? 'disabled' : '' }}>
-                                </div>
-
-                                <div class="col-span-2 min-w-0 xl:col-span-1">
-                                    <span class="{{ $labelClase }}">Aprobación</span>
-                                    <div class="flex w-full overflow-hidden rounded-lg border border-gray-300" role="radiogroup">
-                                        @foreach ([0 => 'Sin aprobar', 50 => '50%', 100 => '100%'] as $valorRadio => $txtRadio)
-                                            <label class="aprobacion-label relative border-l border-gray-200 first:border-l-0 {{ $valorRadio === 0 ? 'flex-[1.5]' : 'flex-1' }} {{ $it['canAprob'] ? 'cursor-pointer' : 'cursor-not-allowed' }} {{ ($valorRadio === 50 && $it['esMitad']) ? 'hidden' : '' }}">
-                                                <input type="radio" class="peer sr-only" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][aprobacion]" value="{{ $valorRadio }}" @checked($it['aprobacion'] === $valorRadio) @disabled(!$it['canAprob'])>
-                                                <span class="flex h-10 items-center justify-center whitespace-nowrap px-2 text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-[#242e68] peer-disabled:opacity-60">{{ $txtRadio }}</span>
-                                            </label>
-                                        @endforeach
+                                    <div class="min-w-0">
+                                        <label class="{{ $labelClase }}">Forma de pago</label>
+                                        <div class="forma-pago-group inline-flex w-full overflow-hidden rounded-lg border border-gray-300 {{ $it['canForma'] ? '' : 'hidden' }}" role="radiogroup">
+                                            @foreach ([0 => 'No', 100 => '100%', 50 => '50%'] as $valForma => $txtForma)
+                                                <label class="relative border-l border-gray-200 first:border-l-0 flex-1 cursor-pointer">
+                                                    <input type="radio" class="peer sr-only forma-pago-input" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][forma_pago]" value="{{ $valForma }}" @checked($it['forma_pago'] === $valForma)>
+                                                    <span class="flex h-10 items-center justify-center text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white">{{ $txtForma }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                        <span class="forma-pago-label h-10 flex items-center px-2 text-sm font-semibold text-gray-800 bg-gray-50 border border-gray-300 rounded-lg {{ $it['canForma'] ? 'hidden' : '' }}">
+                                            @if($it['forma_pago'] == 100) 100% · {{ $fmt($it['tope']) }}
+                                            @elseif($it['forma_pago'] == 50) 50% · 2 cuotas
+                                            @else No
+                                            @endif
+                                        </span>
+                                        <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][forma_pago]" class="forma-pago-hidden" value="{{ $it['forma_pago'] }}" {{ $it['canForma'] ? 'disabled' : '' }}>
                                     </div>
-                                    @if ($it['aprobacion'] > 0 || $it['estado'] === 'pagado') <p class="mt-0.5 text-xs text-green-700">A pagar: {{ $fmt($it['valor_aprobado']) }}</p> @endif
-                                </div>
 
-                                <div class="min-w-0">
-                                    <label class="{{ $labelClase }}" for="cobro-fecha-{{ $it['tipo'] }}-{{ $it['idx'] }}">Fecha de pago</label>
-                                    <input type="date" id="cobro-fecha-{{ $it['tipo'] }}-{{ $it['idx'] }}" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago]" value="{{ $it['fecha_pago'] }}" @disabled(!$it['canFecha']) class="h-10 w-full rounded-lg border border-gray-300 px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#242e68] disabled:bg-gray-100 disabled:text-gray-500">
-                                </div>
+                                    <div class="col-span-2 min-w-0 xl:col-span-1">
+                                        <span class="{{ $labelClase }}">Confirmación</span>
+                                        @if($it['forma_pago'] == 0)
+                                            <span class="h-10 flex items-center px-2 text-xs text-gray-400 italic">—</span>
+                                        @elseif($it['confirmacion'] == 0 && $it['estado'] === 'pagado')
+                                            <span class="h-10 flex items-center px-2 text-sm font-semibold text-green-800 bg-green-50 border border-green-300 rounded-lg">Pagado directo</span>
+                                        @elseif($it['confirmacion'] == 0)
+                                            <div class="confirm-wrapper">
+                                                @if($it['canConfirm'])
+                                                    @if($it['forma_pago'] == 100)
+                                                        <div class="confirm-group flex w-full overflow-hidden rounded-lg border border-gray-300" role="radiogroup">
+                                                            <label class="relative border-l border-gray-200 first:border-l-0 flex-1 cursor-pointer">
+                                                                <input type="radio" class="peer sr-only confirm-input" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" value="100">
+                                                                <span class="flex h-10 items-center justify-center text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white">Aceptar 100%</span>
+                                                            </label>
+                                                            <label class="relative border-l border-gray-200 flex-1 cursor-pointer">
+                                                                <input type="radio" class="peer sr-only confirm-input" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" value="50">
+                                                                <span class="flex h-10 items-center justify-center text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white">Bajar a 50%</span>
+                                                            </label>
+                                                        </div>
+                                                    @elseif($it['forma_pago'] == 50)
+                                                        <div class="confirm-group flex w-full overflow-hidden rounded-lg border border-gray-300" role="radiogroup">
+                                                            <label class="relative flex-1 cursor-pointer">
+                                                                <input type="radio" class="peer sr-only confirm-input" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" value="50">
+                                                                <span class="flex h-10 items-center justify-center text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white">Aceptar 50%</span>
+                                                            </label>
+                                                        </div>
+                                                    @endif
+                                                @else
+                                                    <span class="h-10 flex items-center px-2 text-sm font-semibold text-gray-800 bg-gray-50 border border-gray-300 rounded-lg">Sin confirmar</span>
+                                                @endif
+                                            </div>
+                                            <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" class="confirm-hidden" value="{{ $it['confirmacion'] }}" {{ $it['canConfirm'] ? 'disabled' : '' }}>
+                                        @else
+                                            <span class="h-10 flex items-center px-2 text-sm font-semibold text-green-800 bg-green-50 border border-green-300 rounded-lg">
+                                                Confirmado {{ $it['confirmacion'] }}%
+                                            </span>
+                                            <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" value="{{ $it['confirmacion'] }}">
+                                        @endif
+                                        @if($it['confirmacion'] > 0 || $it['estado'] === 'pagado')
+                                            <p class="mt-0.5 text-xs text-green-700">
+                                                @if($it['confirmacion'] == 50)
+                                                    @php
+                                                        $cuota1 = (int) round($it['tope'] / 2);
+                                                        $cuota2 = $it['tope'] - $cuota1;
+                                                    @endphp
+                                                    @if($cuota1 === $cuota2)
+                                                        A pagar: {{ $fmt($cuota1) }} x 2 cuotas
+                                                    @else
+                                                        A pagar: {{ $fmt($cuota1) }} + {{ $fmt($cuota2) }}
+                                                    @endif
+                                                @else
+                                                    A pagar: {{ $fmt($it['tope']) }}
+                                                @endif
+                                            </p>
+                                        @endif
+                                    </div>
+
+                                    <div class="min-w-0">
+                                        <label class="{{ $labelClase }}">Fecha(s) de pago</label>
+                                        @if($it['confirmacion'] == 50)
+                                            <input type="date" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago_1]" value="{{ $it['fecha_pago_1'] }}" @disabled(!$it['canFecha1']) class="h-10 w-full rounded-lg border border-gray-300 px-2 text-sm mb-1 disabled:bg-gray-100 disabled:text-gray-500" title="Cuota 1">
+                                            <div class="fecha-2-wrap {{ $it['confirmacion'] == 50 ? '' : 'hidden' }}">
+                                                <input type="date" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago_2]" value="{{ $it['fecha_pago_2'] }}" @disabled(!$it['canFecha2']) class="fecha-2-input h-10 w-full rounded-lg border border-gray-300 px-2 text-sm disabled:bg-gray-100 disabled:text-gray-500" title="Cuota 2">
+                                            </div>
+                                        @else
+                                            <input type="date" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago_1]" value="{{ $it['fecha_pago_1'] }}" @disabled(!$it['canFecha1']) class="h-10 w-full rounded-lg border border-gray-300 px-2 text-sm disabled:bg-gray-100 disabled:text-gray-500">
+                                            <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago_2]" value="">
+                                        @endif
+                                    </div>
                                 @endif
+
                                 <div class="hidden justify-center xl:flex">
                                     <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $badgeClase }}">{{ $badgeTxt }}</span>
                                 </div>
@@ -141,7 +195,7 @@
                     @foreach ($cobros['tipo5'] as $it)
                         @php
                             [$badgeTxt, $badgeClase] = $badges[$it['estado']];
-                            if ($it['estado'] === 'aprobado') $badgeTxt .= ' ' . $it['aprobacion'] . '%';
+                            if ($it['estado'] === 'aprobado') $badgeTxt .= ' ' . $it['confirmacion'] . '%';
                             $pctTxt = rtrim(rtrim(number_format($it['porcentage'], 2, '.', ''), '0'), '.');
                         @endphp
                         <li class="cobro-item grid grid-cols-2 items-start gap-3 rounded-xl border border-gray-200 bg-white p-3 {{ $cols }} xl:items-center xl:rounded-none xl:border-0 xl:border-b xl:px-3 xl:py-2" data-idx="{{ $it['idx'] }}" data-tipo="{{ $it['tipo'] }}">
@@ -155,32 +209,97 @@
                                 </div>
                             </div>
                             <div class="min-w-0 xl:text-right"><span class="{{ $labelClase }}">Valor del ítem</span><p class="whitespace-nowrap text-sm font-semibold text-gray-700">{{ $fmt($it['tope']) }}</p></div>
+
                             <div class="min-w-0">
-                                <label class="{{ $labelClase }}" for="cobro-valor-{{ $it['tipo'] }}-{{ $it['idx'] }}">Valor a cobrar</label>
-                                <select name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][valor_cobrar]" id="cobro-valor-{{ $it['tipo'] }}-{{ $it['idx'] }}" data-tope="{{ $it['tope'] }}" class="valor-select h-10 w-full rounded-lg border border-gray-300 px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#242e68] disabled:bg-gray-100 disabled:text-gray-500 {{ $it['canValor'] ? '' : 'hidden' }}">
-                                    <option value="0" @selected(($it['valor_cobrar'] == 0) || $it['valor_cobrar'] === null)>0</option>
-                                    <option value="{{ $it['tope'] }}" @selected($it['valor_cobrar'] === $it['tope'])>{{ $fmt($it['tope']) }}</option>
-                                    <option value="{{ $it['tope'] / 2 }}" @selected($it['valor_cobrar'] == $it['tope'] / 2)>{{ $fmt($it['tope'] / 2) }}</option>
-                                </select>
-                                <span id="cobro-valor-label-{{ $it['tipo'] }}-{{ $it['idx'] }}" class="valor-label h-10 flex items-center px-2 text-sm font-semibold text-gray-800 bg-gray-50 border border-gray-300 rounded-lg {{ $it['canValor'] ? 'hidden' : '' }}">{{ $it['valor_cobrar'] ? $fmt($it['valor_cobrar']) : '$ 0' }}</span>
-                                <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][valor_cobrar]" id="cobro-valor-hidden-{{ $it['tipo'] }}-{{ $it['idx'] }}" value="{{ $it['valor_cobrar'] ?? 0 }}" {{ $it['canValor'] ? 'disabled' : '' }}>
-                            </div>
-                            <div class="col-span-2 min-w-0 xl:col-span-1">
-                                <span class="{{ $labelClase }}">Aprobación</span>
-                                <div class="flex w-full overflow-hidden rounded-lg border border-gray-300" role="radiogroup">
-                                    @foreach ([0 => 'Sin aprobar', 50 => '50%', 100 => '100%'] as $valorRadio => $txtRadio)
-                                        <label class="aprobacion-label relative border-l border-gray-200 first:border-l-0 {{ $valorRadio === 0 ? 'flex-[1.5]' : 'flex-1' }} {{ $it['canAprob'] ? 'cursor-pointer' : 'cursor-not-allowed' }} {{ ($valorRadio === 50 && $it['esMitad']) ? 'hidden' : '' }}">
-                                            <input type="radio" class="peer sr-only" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][aprobacion]" value="{{ $valorRadio }}" @checked($it['aprobacion'] === $valorRadio) @disabled(!$it['canAprob'])>
-                                            <span class="flex h-10 items-center justify-center whitespace-nowrap px-2 text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-[#242e68] peer-disabled:opacity-60">{{ $txtRadio }}</span>
+                                <label class="{{ $labelClase }}">Forma de pago</label>
+                                <div class="forma-pago-group inline-flex w-full overflow-hidden rounded-lg border border-gray-300 {{ $it['canForma'] ? '' : 'hidden' }}" role="radiogroup">
+                                    @foreach ([0 => 'No', 100 => '100%', 50 => '50%'] as $valForma => $txtForma)
+                                        <label class="relative border-l border-gray-200 first:border-l-0 flex-1 cursor-pointer">
+                                            <input type="radio" class="peer sr-only forma-pago-input" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][forma_pago]" value="{{ $valForma }}" @checked($it['forma_pago'] === $valForma)>
+                                            <span class="flex h-10 items-center justify-center text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white">{{ $txtForma }}</span>
                                         </label>
                                     @endforeach
                                 </div>
-                                @if ($it['aprobacion'] > 0 || $it['estado'] === 'pagado') <p class="mt-0.5 text-xs text-green-700">A pagar: {{ $fmt($it['valor_aprobado']) }}</p> @endif
+                                <span class="forma-pago-label h-10 flex items-center px-2 text-sm font-semibold text-gray-800 bg-gray-50 border border-gray-300 rounded-lg {{ $it['canForma'] ? 'hidden' : '' }}">
+                                    @if($it['forma_pago'] == 100) 100% · {{ $fmt($it['tope']) }}
+                                    @elseif($it['forma_pago'] == 50) 50% · 2 cuotas
+                                    @else No
+                                    @endif
+                                </span>
+                                <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][forma_pago]" class="forma-pago-hidden" value="{{ $it['forma_pago'] }}" {{ $it['canForma'] ? 'disabled' : '' }}>
                             </div>
+
+                            <div class="col-span-2 min-w-0 xl:col-span-1">
+                                <span class="{{ $labelClase }}">Confirmación</span>
+                                @if($it['forma_pago'] == 0)
+                                    <span class="h-10 flex items-center px-2 text-xs text-gray-400 italic">—</span>
+                                @elseif($it['confirmacion'] == 0 && $it['estado'] === 'pagado')
+                                    <span class="h-10 flex items-center px-2 text-sm font-semibold text-green-800 bg-green-50 border border-green-300 rounded-lg">Pagado directo</span>
+                                @elseif($it['confirmacion'] == 0)
+                                    <div class="confirm-wrapper">
+                                        @if($it['canConfirm'])
+                                            @if($it['forma_pago'] == 100)
+                                                <div class="confirm-group flex w-full overflow-hidden rounded-lg border border-gray-300" role="radiogroup">
+                                                    <label class="relative border-l border-gray-200 first:border-l-0 flex-1 cursor-pointer">
+                                                        <input type="radio" class="peer sr-only confirm-input" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" value="100">
+                                                        <span class="flex h-10 items-center justify-center text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white">Aceptar 100%</span>
+                                                    </label>
+                                                    <label class="relative border-l border-gray-200 flex-1 cursor-pointer">
+                                                        <input type="radio" class="peer sr-only confirm-input" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" value="50">
+                                                        <span class="flex h-10 items-center justify-center text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white">Bajar a 50%</span>
+                                                    </label>
+                                                </div>
+                                            @elseif($it['forma_pago'] == 50)
+                                                <div class="confirm-group flex w-full overflow-hidden rounded-lg border border-gray-300" role="radiogroup">
+                                                    <label class="relative flex-1 cursor-pointer">
+                                                        <input type="radio" class="peer sr-only confirm-input" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" value="50">
+                                                        <span class="flex h-10 items-center justify-center text-xs font-medium text-gray-600 peer-checked:bg-[#242e68] peer-checked:text-white">Aceptar 50%</span>
+                                                    </label>
+                                                </div>
+                                            @endif
+                                        @else
+                                            <span class="h-10 flex items-center px-2 text-sm font-semibold text-gray-800 bg-gray-50 border border-gray-300 rounded-lg">Sin confirmar</span>
+                                        @endif
+                                    </div>
+                                    <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" class="confirm-hidden" value="{{ $it['confirmacion'] }}" {{ $it['canConfirm'] ? 'disabled' : '' }}>
+                                @else
+                                    <span class="h-10 flex items-center px-2 text-sm font-semibold text-green-800 bg-green-50 border border-green-300 rounded-lg">
+                                        Confirmado {{ $it['confirmacion'] }}%
+                                    </span>
+                                    <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][confirmacion]" value="{{ $it['confirmacion'] }}">
+                                @endif
+                                @if($it['confirmacion'] > 0 || $it['estado'] === 'pagado')
+                                    <p class="mt-0.5 text-xs text-green-700">
+                                        @if($it['confirmacion'] == 50)
+                                            @php
+                                                $cuota1 = (int) round($it['tope'] / 2);
+                                                $cuota2 = $it['tope'] - $cuota1;
+                                            @endphp
+                                            @if($cuota1 === $cuota2)
+                                                A pagar: {{ $fmt($cuota1) }} x 2 cuotas
+                                            @else
+                                                A pagar: {{ $fmt($cuota1) }} + {{ $fmt($cuota2) }}
+                                            @endif
+                                        @else
+                                            A pagar: {{ $fmt($it['tope']) }}
+                                        @endif
+                                    </p>
+                                @endif
+                            </div>
+
                             <div class="min-w-0">
-                                <label class="{{ $labelClase }}" for="cobro-fecha-{{ $it['tipo'] }}-{{ $it['idx'] }}">Fecha de pago</label>
-                                <input type="date" id="cobro-fecha-{{ $it['tipo'] }}-{{ $it['idx'] }}" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago]" value="{{ $it['fecha_pago'] }}" @disabled(!$it['canFecha']) class="h-10 w-full rounded-lg border border-gray-300 px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#242e68] disabled:bg-gray-100 disabled:text-gray-500">
+                                <label class="{{ $labelClase }}">Fecha(s) de pago</label>
+                                @if($it['confirmacion'] == 50)
+                                    <input type="date" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago_1]" value="{{ $it['fecha_pago_1'] }}" @disabled(!$it['canFecha1']) class="h-10 w-full rounded-lg border border-gray-300 px-2 text-sm mb-1 disabled:bg-gray-100 disabled:text-gray-500" title="Cuota 1">
+                                    <div class="fecha-2-wrap {{ $it['confirmacion'] == 50 ? '' : 'hidden' }}">
+                                        <input type="date" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago_2]" value="{{ $it['fecha_pago_2'] }}" @disabled(!$it['canFecha2']) class="fecha-2-input h-10 w-full rounded-lg border border-gray-300 px-2 text-sm disabled:bg-gray-100 disabled:text-gray-500" title="Cuota 2">
+                                    </div>
+                                @else
+                                    <input type="date" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago_1]" value="{{ $it['fecha_pago_1'] }}" @disabled(!$it['canFecha1']) class="h-10 w-full rounded-lg border border-gray-300 px-2 text-sm disabled:bg-gray-100 disabled:text-gray-500">
+                                    <input type="hidden" name="cobros[{{ $it['tipo'] }}][{{ $it['idx'] }}][fecha_pago_2]" value="">
+                                @endif
                             </div>
+
                             <div class="hidden justify-center xl:flex"><span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $badgeClase }}">{{ $badgeTxt }}</span></div>
                         </li>
                     @endforeach
@@ -197,11 +316,11 @@
         {{-- CONSOLIDADO --}}
         @if ($t['n_aprobados'] > 0)
             <div class="mt-5 border-t border-gray-200 pt-4">
-                <h3 class="mb-3 text-base font-bold text-[#242e68] sm:text-lg">Consolidado de pagos aprobados</h3>
+                <h3 class="mb-3 text-base font-bold text-[#242e68] sm:text-lg">Consolidado de pagos</h3>
                 <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div class="min-w-0 rounded-xl border border-blue-200 bg-blue-50 p-3"><p class="text-xs font-medium text-blue-700">Total aprobado</p><p class="truncate text-lg font-bold text-blue-900">{{ $fmt($t['aprobado']) }}</p></div>
-                    <div class="min-w-0 rounded-xl border border-green-200 bg-green-50 p-3"><p class="text-xs font-medium text-green-700">Pagado</p><p class="truncate text-lg font-bold text-green-900">{{ $fmt($t['pagado']) }}</p></div>
-                    <div class="min-w-0 rounded-xl border border-amber-200 bg-amber-50 p-3"><p class="text-xs font-medium text-amber-700">Aprobado por pagar</p><p class="truncate text-lg font-bold text-amber-900">{{ $fmt($t['por_pagar']) }}</p></div>
+                    <div class="min-w-0 rounded-xl border border-blue-200 bg-blue-50 p-3"><p class="text-xs font-medium text-blue-700">Total inicial</p><p class="truncate text-lg font-bold text-blue-900">{{ $fmt($t['total_inicial']) }}</p></div>
+                    <div class="min-w-0 rounded-xl border border-green-200 bg-green-50 p-3"><p class="text-xs font-medium text-green-700">Total pagado</p><p class="truncate text-lg font-bold text-green-900">{{ $fmt($t['pagado']) }}</p></div>
+                    <div class="min-w-0 rounded-xl border border-amber-200 bg-amber-50 p-3"><p class="text-xs font-medium text-amber-700">Diferencia</p><p class="truncate text-lg font-bold text-amber-900">{{ $fmt($t['total_inicial'] - $t['pagado']) }}</p></div>
                 </div>
             </div>
         @endif

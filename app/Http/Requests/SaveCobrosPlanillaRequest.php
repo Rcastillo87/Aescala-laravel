@@ -16,22 +16,24 @@ class SaveCobrosPlanillaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id_proyecto'             => ['required', 'integer', 'exists:proyectos,id'],
-            'cobros'                  => ['required', 'array'],
-            'cobros.*'                => ['array'],
-            'cobros.*.*.valor_cobrar' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'cobros.*.*.aprobacion'   => ['sometimes', 'nullable', 'integer', Rule::in([0, 50, 100])],
-            'cobros.*.*.fecha_pago'   => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'id_proyecto'              => ['required', 'integer', 'exists:proyectos,id'],
+            'cobros'                   => ['required', 'array'],
+            'cobros.*'                 => ['array'],
+            'cobros.*.*.forma_pago'    => ['sometimes', 'nullable', 'integer', Rule::in([0, 50, 100])],
+            'cobros.*.*.confirmacion'  => ['sometimes', 'nullable', 'integer', Rule::in([0, 50, 100])],
+            'cobros.*.*.fecha_pago_1'  => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'cobros.*.*.fecha_pago_2'  => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'cobros'                  => 'Cobros',
-            'cobros.*.*.valor_cobrar' => 'Valor a cobrar',
-            'cobros.*.*.aprobacion'   => 'Aprobación',
-            'cobros.*.*.fecha_pago'   => 'Fecha de pago',
+            'cobros'                   => 'Cobros',
+            'cobros.*.*.forma_pago'    => 'Forma de pago',
+            'cobros.*.*.confirmacion'  => 'Confirmación',
+            'cobros.*.*.fecha_pago_1'  => 'Fecha de pago 1',
+            'cobros.*.*.fecha_pago_2'  => 'Fecha de pago 2',
         ];
     }
 }

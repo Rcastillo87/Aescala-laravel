@@ -31,8 +31,8 @@ class PlanillaController extends Controller
         $ubicacion = Proyecto::$ubicacion;
 
         $planillasDb = PlanillaEntregables::where('id_proyecto', $id)->get();
-        
-        $planillaEntregables = $planillasDb->whereIn('tipo', [1,2,3,4])->map(function ($row) {
+
+        $planillaEntregables = $planillasDb->whereIn('tipo', [1, 2, 3, 4])->map(function ($row) {
             return [
                 'id_area'  => (int) $row->tipo,
                 'areaText' => PlanillaEntregables::$txTipo[$row->tipo] ?? '',
@@ -63,16 +63,10 @@ class PlanillaController extends Controller
         $dataValorArea = ValorArea::where('area_min', '<=', $areaProyecto)->where('area_max', '>=', $areaProyecto)->latest('año')->first();
         $dataValorAreaEnchape = ValorAreaEnchape::where('area_min', '<=', $areaProyecto)->where('area_max', '>=', $areaProyecto)->latest('año')->first();
 
-        $valoresProyecto = PlanillaValorProyecto::where('id_proyecto', $id)
-            ->get()
-            ->keyBy('tipo');
-
+        $valoresProyecto = PlanillaValorProyecto::where('id_proyecto', $id)->get()->keyBy('tipo');
         $configProyecto = $valoresProyecto;
 
-        // Valor de respaldo para Obra blanca.
-        // Solo se calcula cuando no existe una configuración guardada.
         $valorObraBlancaSugerido = null;
-
         if (!$configProyecto->has(4)) {
             $valorObraBlancaSugerido = $proyecto->entreProyecto()
                 ->where('id_entregable', 1)
@@ -86,23 +80,11 @@ class PlanillaController extends Controller
 
         return view('planilla.planillaProyecto',
             compact(
-                'proyecto',
-                'departamentos',
-                'ubicacion',
-                'title',
-                'planillaEntregables',
-                'otroSi',
-                'tipos',
-                'unidades',
-                'configProyecto',
-                'dataValorArea',
-                'dataValorAreaEnchape',
-                'dataConfigPorcentajes',
-                'valOtrosis',
-                'cobros',
-                'valoresProyecto',
-                'entregableTipo5',
-                'valorObraBlancaSugerido'
+                'proyecto', 'departamentos', 'ubicacion', 'title',
+                'planillaEntregables', 'otroSi', 'tipos', 'unidades',
+                'configProyecto', 'dataValorArea', 'dataValorAreaEnchape',
+                'dataConfigPorcentajes', 'valOtrosis', 'cobros',
+                'valoresProyecto', 'entregableTipo5', 'valorObraBlancaSugerido'
             )
         );
     }
@@ -164,7 +146,7 @@ class PlanillaController extends Controller
                 $cfg1 = PlanillaValorProyecto::where('id_proyecto', $data['id_proyecto'])->where('tipo', 1)->first();
                 $valorBase = $cfg1 ? (float) $cfg1->valor : 0;
 
-                $items = collect($data['conceptos'])->map(function ($c) use ($valorBase, $userId) {
+                $items = collect($data['conceptos'])->map(function ($c) use ($userId) {
                     $esContratista = !empty($c['es_contratista']) ? 1 : 0;
 
                     $item = [
@@ -174,10 +156,9 @@ class PlanillaController extends Controller
                         'es_contratista' => $esContratista,
                     ];
 
-                    if ($esContratista && $valorBase > 0) {
-                        $tope = PlanillaEntregables::montoItem($item, $valorBase);
-                        $item['valor_cobrar']     = $tope;
-                        $item['valor_cobrar_por'] = $userId;
+                    if ($esContratista) {
+                        $item['forma_pago']     = 100;
+                        $item['forma_pago_por'] = $userId;
                     }
 
                     return $item;
@@ -238,12 +219,11 @@ class PlanillaController extends Controller
         DB::beginTransaction();
         try {
             $cfg1 = PlanillaValorProyecto::where('id_proyecto', $proyecto->id)->where('tipo', 1)->lockForUpdate()->first();
-            // Quitamos la excepción para que no bloquee
-            $valorBase = $cfg1 ? (float) $cfg1->valor : 0; 
+            $valorBase = $cfg1 ? (float) $cfg1->valor : 0;
 
             foreach ($data['cobros'] as $tipoFila => $itemsCobros) {
                 if (in_array((int)$tipoFila, [1, 4], true)) {
-                    continue; // Sin ciclo de aprobación — no se procesan cambios
+                    continue;
                 }
 
                 $planilla = PlanillaEntregables::where('id_proyecto', $proyecto->id)->where('tipo', $tipoFila)->lockForUpdate()->first();
@@ -258,30 +238,27 @@ class PlanillaController extends Controller
 
                     $itemBase = $itemsGuardados[$idx];
 
-                    // Items con control contratista: no se permite manipulación.
                     if ($esTipo5 && (int)($itemBase['es_contratista'] ?? 0) === 1) {
                         continue;
                     }
 
                     $nombreItem = $esTipo5 ? ($itemBase['concepto'] ?? ($idx + 1)) : ($itemBase['descripccion'] ?? ($idx + 1));
                     $etq = 'Ítem "' . $nombreItem . '"';
-                    
-                    $tope = $esTipo5 
-                        ? PlanillaEntregables::montoItem($itemBase, $valorBase)
-                        : (int)round(($itemBase['cantidad'] ?? 0) * ($itemBase['valor_uni'] ?? 0));
 
                     $c = PlanillaEntregables::normalizarCobro($itemBase);
 
-                    $revierte = array_key_exists('aprobacion', $in) && $in['aprobacion'] !== null && (int) $in['aprobacion'] === 0 && $c['aprobacion'] > 0;
+                    $revierte = array_key_exists('confirmacion', $in) && $in['confirmacion'] !== null
+                        && (int) $in['confirmacion'] === 0 && $c['confirmacion'] > 0;
 
                     if ($revierte) {
-                        $this->aplicarAprobacion($c, $in, $etq, $puede['aprob'], $userId, $ahora, $tope);
-                        $this->aplicarValor($c, $in, $tope, $etq, $puede['valor'], $userId);
+                        $this->aplicarConfirmacion($c, $in, $etq, $puede['aprob'], $userId, $ahora);
+                        $this->aplicarFormaPago($c, $in, $etq, $puede['valor'], $userId);
                     } else {
-                        $this->aplicarValor($c, $in, $tope, $etq, $puede['valor'], $userId);
-                        $this->aplicarAprobacion($c, $in, $etq, $puede['aprob'], $userId, $ahora, $tope);
+                        $this->aplicarFormaPago($c, $in, $etq, $puede['valor'], $userId);
+                        $this->aplicarConfirmacion($c, $in, $etq, $puede['aprob'], $userId, $ahora);
                     }
-                    $this->aplicarFecha($c, $in, $etq, $puede['fecha'], $userId);
+                    $this->aplicarFecha1($c, $in, $etq, $puede['fecha'], $userId);
+                    $this->aplicarFecha2($c, $in, $etq, $puede['fecha'], $userId);
 
                     $itemsGuardados[$idx] = array_merge($itemsGuardados[$idx], $c);
                 }
@@ -299,70 +276,85 @@ class PlanillaController extends Controller
         }
     }
 
-    private function aplicarValor(array &$c, array $in, int $tope, string $etq, bool $rolPuede, int $userId): void
+    private function aplicarFormaPago(array &$c, array $in, string $etq, bool $rolPuede, int $userId): void
     {
-        if (!array_key_exists('valor_cobrar', $in)) return;
+        if (!array_key_exists('forma_pago', $in)) return;
 
-        $nuevo = ($in['valor_cobrar'] === null || $in['valor_cobrar'] === '' || (float) $in['valor_cobrar'] <= 0)
-            ? null : (int) round((float) $in['valor_cobrar']);
+        $nuevo = (int) $in['forma_pago'];
+        if (!in_array($nuevo, [0, 50, 100], true)) {
+            throw new \DomainException("$etq: forma de pago inválida.");
+        }
+        if ($nuevo === $c['forma_pago']) return;
 
-        if ($nuevo === $c['valor_cobrar']) return;
-
-        if (!$rolPuede || $c['fecha_pago'] !== null || $c['aprobacion'] > 0) {
-            throw new \DomainException("$etq: el valor a cobrar ya no se puede modificar. Recargue la página.");
+        if (!$rolPuede || $c['confirmacion'] > 0 || $c['fecha_pago_1'] || $c['fecha_pago_2']) {
+            throw new \DomainException("$etq: la forma de pago ya no se puede modificar. Recargue la página.");
         }
 
-        if ($nuevo !== null && $nuevo > $tope) {
-            throw new \DomainException("$etq: el valor a cobrar no puede superar $ " . number_format($tope, 0, ',', '.') . '.');
-        }
-
-        $c['valor_cobrar']     = $nuevo;
-        $c['valor_cobrar_por'] = $userId;
+        $c['forma_pago']     = $nuevo;
+        $c['forma_pago_por'] = $userId;
     }
 
-    private function aplicarAprobacion(array &$c, array $in, string $etq, bool $rolPuede, int $userId, string $ahora, int $tope): void
+    private function aplicarConfirmacion(array &$c, array $in, string $etq, bool $rolPuede, int $userId, string $ahora): void
     {
-        if (!array_key_exists('aprobacion', $in) || $in['aprobacion'] === null) return;
+        if (!array_key_exists('confirmacion', $in) || $in['confirmacion'] === null) return;
 
-        $nuevo = (int) $in['aprobacion'];
+        $nuevo = (int) $in['confirmacion'];
+        if (!in_array($nuevo, [0, 50, 100], true)) {
+            throw new \DomainException("$etq: confirmación inválida.");
+        }
+        if ($nuevo === $c['confirmacion']) return;
 
-        if ($nuevo === $c['aprobacion']) return;
-
-        if (!$rolPuede || $c['fecha_pago'] !== null) {
-            throw new \DomainException("$etq: la aprobación ya no se puede modificar. Recargue la página.");
+        if (!$rolPuede || $c['fecha_pago_1'] || $c['fecha_pago_2']) {
+            throw new \DomainException("$etq: la confirmación ya no se puede modificar. Recargue la página.");
+        }
+        if ($nuevo > 0 && $c['forma_pago'] === 0) {
+            throw new \DomainException("$etq: aún no hay forma de pago sugerida.");
+        }
+        if ($c['forma_pago'] === 50 && $nuevo === 100) {
+            throw new \DomainException("$etq: si el contratista sugirió 50%, no se puede confirmar 100%.");
         }
 
-        if ($nuevo > 0 && $c['valor_cobrar'] === null) {
-            throw new \DomainException("$etq: aún no tiene valor a cobrar registrado.");
-        }
-
-        if ($nuevo === 50 && $c['valor_cobrar'] == ($tope / 2)) {
-            throw new \DomainException("$etq: si el valor a cobrar es el 50%, la aprobación debe ser Sin aprobar (0) o 100%.");
-        }
-
-        $c['aprobacion']     = $nuevo;
-        $c['aprobacion_por'] = $userId;
-        $c['aprobacion_at']  = $ahora;
+        $c['confirmacion']     = $nuevo;
+        $c['confirmacion_por'] = $userId;
+        $c['confirmacion_at']  = $ahora;
     }
 
-    private function aplicarFecha(array &$c, array $in, string $etq, bool $rolPuede, int $userId): void
+    private function aplicarFecha1(array &$c, array $in, string $etq, bool $rolPuede, int $userId): void
     {
-        if (!array_key_exists('fecha_pago', $in)) return;
+        if (!array_key_exists('fecha_pago_1', $in)) return;
 
-        $nueva = !empty($in['fecha_pago']) ? $in['fecha_pago'] : null;
+        $nueva = !empty($in['fecha_pago_1']) ? $in['fecha_pago_1'] : null;
+        if ($nueva === $c['fecha_pago_1']) return;
 
-        if ($nueva === $c['fecha_pago']) return;
-
-        if (!$rolPuede) {
-            throw new \DomainException("$etq: la fecha de pago no se puede modificar.");
+        if (!$rolPuede) throw new \DomainException("$etq: la fecha de pago no se puede modificar.");
+        if ($nueva !== null && $c['confirmacion'] <= 0) {
+            throw new \DomainException("$etq: la fecha requiere confirmación previa.");
         }
 
-        if ($nueva !== null && ($c['aprobacion'] <= 0 || $c['valor_cobrar'] === null)) {
-            throw new \DomainException("$etq: la fecha de pago requiere valor a cobrar y aprobación (50% o 100%).");
+        $c['fecha_pago_1']     = $nueva;
+        $c['fecha_pago_1_por'] = $nueva !== null ? $userId : $c['fecha_pago_1_por'];
+    }
+
+    private function aplicarFecha2(array &$c, array $in, string $etq, bool $rolPuede, int $userId): void
+    {
+        if (!array_key_exists('fecha_pago_2', $in)) return;
+
+        $nueva = !empty($in['fecha_pago_2']) ? $in['fecha_pago_2'] : null;
+
+        // Si no es 50%, fecha_2 no aplica -> cleanup silencioso
+        if ($c['confirmacion'] !== 50) {
+            if ($c['fecha_pago_2'] !== null) {
+                $c['fecha_pago_2'] = null;
+            }
+            return;
         }
 
-        $c['fecha_pago']     = $nueva;
-        $c['fecha_pago_por'] = $userId;
+        if ($nueva === $c['fecha_pago_2']) return;
+
+        if (!$rolPuede) throw new \DomainException("$etq: la fecha de pago no se puede modificar.");
+
+        $c['fecha_pago_2']     = $nueva;
+        $c['fecha_pago_2_por'] = $nueva !== null ? $userId : $c['fecha_pago_2_por'];
     }
 
     private function permisosCobroPorRol($user): array
@@ -377,7 +369,6 @@ class PlanillaController extends Controller
     private function autorizarProyecto(Proyecto $proyecto): void
     {
         $user = Auth::user();
-
         if ($user->isAdmin) return;
 
         $permitido = ($user->isColab && (int) $proyecto->id_user === (int) $user->id)
@@ -389,16 +380,16 @@ class PlanillaController extends Controller
     private function armarCobros($valorProyecto, $planillasDb): array
     {
         $resultado = [
-            'activo'       => true, // Forzamos a true para que la tabla siempre se muestre
+            'activo'       => true,
             'hay'          => false,
             'puedeGuardar' => false,
             'entregables'  => [],
             'tipo5'        => [],
-            'totales'      => ['cobrado' => 0, 'aprobado' => 0, 'pagado' => 0, 'por_pagar' => 0, 'n_aprobados' => 0],
+            'totales' => ['cobrado' => 0, 'aprobado' => 0, 'pagado' => 0, 'por_pagar' => 0, 'n_aprobados' => 0, 'total_inicial' => 0],
         ];
 
         $puede     = $this->permisosCobroPorRol(Auth::user());
-        $valorBase = $valorProyecto ? (float) $valorProyecto->valor : 0; 
+        $valorBase = $valorProyecto ? (float) $valorProyecto->valor : 0;
 
         foreach ($planillasDb as $planilla) {
             $tipo = $planilla->tipo;
@@ -407,69 +398,86 @@ class PlanillaController extends Controller
 
             foreach ($planilla->items as $item) {
                 $c = PlanillaEntregables::normalizarCobro($item);
-                if ($c['valor_cobrar'] !== null || $c['aprobacion'] > 0 || $c['fecha_pago'] !== null) {
+                if ($c['forma_pago'] > 0 || $c['confirmacion'] > 0 || $c['fecha_pago_1'] || $c['fecha_pago_2']) {
                     $bloqueadoGrupo = true;
                     break;
                 }
             }
 
             foreach ($planilla->items as $idx => $item) {
-
                 $tope = $esTipo5 ? PlanillaEntregables::montoItem($item, $valorBase) : (int)round(($item['cantidad'] ?? 0) * ($item['valor_uni'] ?? 0));
+                $resultado['totales']['total_inicial'] += $tope;
                 $c = PlanillaEntregables::normalizarCobro($item);
 
                 $esSinAprobacion = in_array((int)$tipo, [1, 4], true);
+                $esContratista   = $esTipo5 && (int)($item['es_contratista'] ?? 0) === 1;
 
                 if ($esSinAprobacion) {
-                    // Tipos 1 y 4: pagado directo, sin ciclo de aprobación
-                    $c['valor_cobrar'] = $tope;
-                    $c['aprobacion']   = 0;
-                    $c['fecha_pago']   = null;
-
-                    $bloqueado  = true;
-                    $tieneValor = $tope > 0;
-                    $canValor   = false;
-                    $canAprob   = false;
-                    $canFecha   = false;
-                    $aprobado   = $tope;
-                    $estado     = 'pagado';
-
+                    $c['forma_pago'] = 100; $c['confirmacion'] = 0;
+                    $c['fecha_pago_1'] = null; $c['fecha_pago_2'] = null;
+                    $bloqueado = true; $tieneValor = $tope > 0;
+                    $canForma = $canConfirm = $canFecha1 = $canFecha2 = false;
+                    $aprobado = $tope; $estado = 'pagado';
                     if ($tope > 0) {
                         $resultado['hay'] = true;
-                        $resultado['totales']['cobrado'] += $tope;
-                        $resultado['totales']['n_aprobados']++;
-                        $resultado['totales']['aprobado'] += $tope;
-                        $resultado['totales']['pagado'] += $tope;
+                        $resultado['totales']['cobrado']     += $tope;
+                        $resultado['totales']['n_aprobados'] += 1;
+                        $resultado['totales']['aprobado']    += $tope;
+                        $resultado['totales']['pagado']      += $tope;
+                    }
+                } elseif ($esContratista) {
+                    $c['forma_pago'] = 100; $c['confirmacion'] = 0;
+                    $c['fecha_pago_1'] = null; $c['fecha_pago_2'] = null;
+                    $bloqueado = true; $tieneValor = $tope > 0;
+                    $canForma = $canConfirm = $canFecha1 = $canFecha2 = false;
+                    $aprobado = $tope; $estado = 'pagado';
+                    if ($tope > 0) {
+                        $resultado['hay'] = true;
+                        $resultado['totales']['cobrado']     += $tope;
+                        $resultado['totales']['n_aprobados'] += 1;
+                        $resultado['totales']['aprobado']    += $tope;
+                        $resultado['totales']['pagado']      += $tope;
                     }
                 } else {
-                    $esContratista = $esTipo5 && (int)($item['es_contratista'] ?? 0) === 1;
+                    $forma = $c['forma_pago'];
+                    $conf  = $c['confirmacion'];
 
-                    if ($esContratista) {
-                        $c['valor_cobrar'] = $tope;
-                        $c['aprobacion']   = 0;
-                        $c['fecha_pago']   = null;
+                    $canForma   = $puede['valor'] && $conf === 0 && !$c['fecha_pago_1'] && !$c['fecha_pago_2'];
+                    $canConfirm = $puede['aprob'] && $forma > 0 && $conf === 0 && !$c['fecha_pago_1'] && !$c['fecha_pago_2'];
+                    $canFecha1  = $puede['fecha'] && $conf > 0;
+                    $canFecha2  = $puede['fecha'] && $conf === 50;
+
+                    if ($forma == 0) {
+                        $estado = 'pendiente'; $bloqueado = false; $aprobado = 0; $tieneValor = false;
+                    } elseif ($conf == 0) {
+                        $estado = 'cobrado'; $bloqueado = false; $aprobado = 0; $tieneValor = true;
+                        $resultado['hay'] = true;
+                        $resultado['totales']['cobrado'] += $tope;
+                    } else {
+                        $aprobado = $tope; $tieneValor = true;
+                        $resultado['hay'] = true;
+                        $resultado['totales']['cobrado']     += $tope;
+                        $resultado['totales']['n_aprobados'] += 1;
+                        $resultado['totales']['aprobado']    += $tope;
+
+                        if ($conf === 100) {
+                            if ($c['fecha_pago_1']) {
+                                $resultado['totales']['pagado'] += $tope; $estado = 'pagado'; $bloqueado = true;
+                            } else {
+                                $resultado['totales']['por_pagar'] += $tope; $estado = 'aprobado'; $bloqueado = false;
+                            }
+                        } else {
+                            $cuota1 = (int) round($tope / 2);
+                            $cuota2 = $tope - $cuota1;
+                            if ($c['fecha_pago_1']) $resultado['totales']['pagado'] += $cuota1;
+                            else $resultado['totales']['por_pagar'] += $cuota1;
+                            if ($c['fecha_pago_2']) $resultado['totales']['pagado'] += $cuota2;
+                            else $resultado['totales']['por_pagar'] += $cuota2;
+                            $estado = ($c['fecha_pago_1'] && $c['fecha_pago_2']) ? 'pagado' : 'aprobado';
+                            $bloqueado = ($estado === 'pagado');
+                        }
                     }
-
-                    $bloqueado  = $c['fecha_pago'] !== null || $esContratista;
-                    $tieneValor = $c['valor_cobrar'] !== null;
-
-                    $canValor = !$esContratista && $puede['valor'] && !$bloqueado && $c['aprobacion'] === 0;
-                    $canAprob = !$esContratista && $puede['aprob'] && !$bloqueado && $tieneValor;
-                    $canFecha = !$esContratista && $puede['fecha'] && $tieneValor && $c['aprobacion'] > 0;
-
-                    $aprobado = $esContratista
-                        ? $tope
-                        : PlanillaEntregables::valorAprobado($c['valor_cobrar'], $c['aprobacion']);
-                    $estado = $bloqueado ? 'pagado' : ($c['aprobacion'] > 0 ? 'aprobado' : ($tieneValor ? 'cobrado' : 'pendiente'));
-
-                    if ($tieneValor) { $resultado['hay'] = true; $resultado['totales']['cobrado'] += $c['valor_cobrar']; }
-                    if ($c['aprobacion'] > 0 || $esContratista) {
-                        $resultado['totales']['n_aprobados']++;
-                        $resultado['totales']['aprobado'] += $aprobado;
-                        if ($bloqueado) $resultado['totales']['pagado'] += $aprobado;
-                        else $resultado['totales']['por_pagar'] += $aprobado;
-                    }
-                    if ($canValor || $canAprob || $canFecha) $resultado['puedeGuardar'] = true;
+                    if ($canForma || $canConfirm || $canFecha1 || $canFecha2) $resultado['puedeGuardar'] = true;
                 }
 
                 $datosItem = [
@@ -480,17 +488,18 @@ class PlanillaController extends Controller
                     'cantidad'       => $esTipo5 ? 0 : (float)($item['cantidad'] ?? 0),
                     'unidad'         => $esTipo5 ? 0 : (int)($item['unidad'] ?? 1),
                     'valor_uni'      => $esTipo5 ? 0 : (int)($item['valor_uni'] ?? 0),
-                    'porcentage'     => (float)($item['porcentage'] ?? 0), // Ahora aplica para todos
+                    'porcentage'     => (float)($item['porcentage'] ?? 0),
                     'tope'           => $tope,
-                    'valor_cobrar'   => $c['valor_cobrar'],
-                    'esMitad'        => $tieneValor && ($c['valor_cobrar'] == ($tope / 2)),
-                    'aprobacion'     => $c['aprobacion'],
-                    'fecha_pago'     => $c['fecha_pago'],
+                    'forma_pago'     => $c['forma_pago'],
+                    'confirmacion'   => $c['confirmacion'],
+                    'fecha_pago_1'   => $c['fecha_pago_1'],
+                    'fecha_pago_2'   => $c['fecha_pago_2'],
                     'valor_aprobado' => $aprobado,
                     'estado'         => $estado,
-                    'canValor'       => $canValor,
-                    'canAprob'       => $canAprob,
-                    'canFecha'       => $canFecha,
+                    'canForma'       => $canForma,
+                    'canConfirm'     => $canConfirm,
+                    'canFecha1'      => $canFecha1,
+                    'canFecha2'      => $canFecha2,
                     'puedeEditar'    => !$bloqueadoGrupo,
                 ];
 

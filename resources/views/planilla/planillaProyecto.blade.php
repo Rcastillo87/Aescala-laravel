@@ -156,9 +156,14 @@
                                     <a href="{{ route('planilla.pdfConfigPlanilla', [1, $proyecto->id]) }}"
                                         target="_blank"
                                         id="btn-pdf-tipo-1"
-                                        class="btn-pdf-config text-blue-600 hover:bg-blue-100 p-1 rounded text-xs"
+                                        class="btn-pdf-config inline-flex items-center justify-center w-6 h-6 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors shadow-sm"
                                         title="Ver PDF">
-                                        📄
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M9 9h1.5a1.5 1.5 0 010 3H9V9zm0 6h1.5a1.5 1.5 0 000-3H9v3zm5-3h2m-2 3h1.5a1.5 1.5 0 000-3H14v3z"/>
+                                        </svg>
                                     </a>
                                 @endif
                                 @can('planilla.deleteConfigPlantilla')

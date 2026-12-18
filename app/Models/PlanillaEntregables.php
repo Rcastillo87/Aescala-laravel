@@ -25,7 +25,7 @@ class PlanillaEntregables extends Model
     protected $casts = [
         'id_proyecto' => 'integer',
         'tipo'        => 'integer',
-        'items'       => 'array',   // JSON ↔ array automático
+        'items'       => 'array',
         'id_user'     => 'integer',
     ];
 
@@ -34,7 +34,7 @@ class PlanillaEntregables extends Model
         2 => 'span-red',
         3 => 'span-green',
         4 => 'span-orange',
-        5 => 'span-purple',   // Porcentajes del Proyecto
+        5 => 'span-purple',
     ];
 
     public static $txTipo = [
@@ -61,16 +61,6 @@ class PlanillaEntregables extends Model
         return $this->belongsTo(User::class, 'id_user', 'id');
     }
 
-    /* ==========================================================
-     *  HELPERS DE COBROS (tipo 5 — Porcentajes del Proyecto)
-     *  Antes vivían en PlanillaConfigProyecto; ahora operan sobre
-     *  los ítems del JSON en esta tabla.
-     * ========================================================== */
-
-    /**
-     * Valor máximo cobrable de un ítem del tipo 5, redondeado al peso.
-     * Un ítem sin 'en_pesos' se trata como porcentaje.
-     */
     public static function montoItem(array $item, float $valorBase): int
     {
         $valor = (float) ($item['porcentage'] ?? 0);
@@ -82,35 +72,29 @@ class PlanillaEntregables extends Model
         return (int) round($valorBase * ($valor / 100));
     }
 
-    /**
-     * Devuelve los campos de cobro de un ítem con valores por defecto.
-     * Sin cobro: valor null, aprobacion 0, fecha null.
-     */
     public static function normalizarCobro(array $item): array
     {
-        $valor = (float) ($item['valor_cobrar'] ?? 0);
-        $aprob = (int) ($item['aprobacion'] ?? 0);
+        $forma = (int) ($item['forma_pago'] ?? 0);
+        $conf  = (int) ($item['confirmacion'] ?? 0);
 
         return [
-            'valor_cobrar'     => $valor > 0 ? (int) round($valor) : null,
-            'valor_cobrar_por' => $item['valor_cobrar_por'] ?? null,
-            'aprobacion'       => in_array($aprob, [50, 100], true) ? $aprob : 0,
-            'aprobacion_por'   => $item['aprobacion_por'] ?? null,
-            'aprobacion_at'    => $item['aprobacion_at'] ?? null,
-            'fecha_pago'       => !empty($item['fecha_pago']) ? $item['fecha_pago'] : null,
-            'fecha_pago_por'   => $item['fecha_pago_por'] ?? null,
+            'forma_pago'       => in_array($forma, [50, 100], true) ? $forma : 0,
+            'forma_pago_por'   => $item['forma_pago_por'] ?? null,
+            'confirmacion'     => in_array($conf, [50, 100], true) ? $conf : 0,
+            'confirmacion_por' => $item['confirmacion_por'] ?? null,
+            'confirmacion_at'  => $item['confirmacion_at'] ?? null,
+            'fecha_pago_1'     => !empty($item['fecha_pago_1']) ? $item['fecha_pago_1'] : null,
+            'fecha_pago_1_por' => $item['fecha_pago_1_por'] ?? null,
+            'fecha_pago_2'     => !empty($item['fecha_pago_2']) ? $item['fecha_pago_2'] : null,
+            'fecha_pago_2_por' => $item['fecha_pago_2_por'] ?? null,
         ];
     }
 
-    /**
-     * Valor que se paga según la aprobación (50% o 100% del valor a cobrar).
-     */
     public static function valorAprobado(?int $valorCobrar, int $aprobacion): int
     {
         if (!$valorCobrar || $aprobacion <= 0) {
             return 0;
         }
-
         return (int) round($valorCobrar * $aprobacion / 100);
     }
 }
