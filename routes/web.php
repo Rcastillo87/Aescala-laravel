@@ -175,6 +175,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/deleteConfigPlantilla/{idProyecto}/{tipo}', [PlanillaController::class, 'deleteConfigPlantilla'])->name('deleteConfigPlantilla');
         Route::post('/saveCobros', [PlanillaController::class, 'saveCobros'])->name('saveCobros');
         Route::get('/pdfConfigPlanilla/{tipo}/{proy}', [PlanillaController::class, 'pdfConfigPlanilla'])->name('pdfConfigPlanilla');
+        Route::get('/pdfContratistas/{proy}', [PlanillaController::class, 'pdfContratistas'])->name('pdfContratistas');
+        Route::get('/pdfCarpinteria/{proy}', [PlanillaController::class, 'pdfCarpinteria'])->name('pdfCarpinteria');
     });
 
     Route::prefix('novedades')->name('novedades.')->middleware('role:novedades')->group(function () {

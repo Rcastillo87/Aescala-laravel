@@ -510,27 +510,24 @@ class PlanillaController extends Controller
         return $resultado;
     }
 
-    public function pdfConfigPlanilla($tipo, $idProyecto)
+    public function pdfContratistas($idProyecto)
     {
         Gate::authorize('planilla.pdfConfigPlanilla');
 
         $proyecto = Proyecto::findOrFail($idProyecto);
         $valoresProyecto = PlanillaValorProyecto::where('id_proyecto', $idProyecto)->get()->keyBy('tipo');
-        $entregableTipo5 = PlanillaEntregables::where('id_proyecto', $idProyecto)->where('tipo', 5)->first();
 
         $valorBase = 0;
-        if ($tipo == 1 && isset($valoresProyecto[1])) $valorBase = $valoresProyecto[1]->valor;
-        elseif ($tipo == 2 && isset($valoresProyecto[2])) $valorBase = $valoresProyecto[2]->valor;
+        if (isset($valoresProyecto[1])) $valorBase = (float) $valoresProyecto[1]->valor;
 
+        // Planilla Base (tipo 5)
+        $entregableTipo5 = PlanillaEntregables::where('id_proyecto', $idProyecto)->where('tipo', 5)->first();
         $porcentajes = [];
         $totalDesglose = 0;
-        $txTipo = PlanillaValorProyecto::$txTipo[$tipo] ?? 'Configuración General';
-
         if ($entregableTipo5) {
-            foreach ($entregableTipo5->items as $item) {
+            foreach ($entregableTipo5->items ?? [] as $item) {
                 $porcentaje = (float) ($item['porcentage'] ?? 0);
                 $montoCalculado = ((int) ($item['en_pesos'] ?? 0) === 0) ? $valorBase * ($porcentaje / 100) : $porcentaje;
-
                 $porcentajes[] = [
                     'concepto'   => $item['concepto'] ?? 'Sin concepto',
                     'porcentaje' => $porcentaje,
@@ -541,35 +538,67 @@ class PlanillaController extends Controller
             }
         }
 
-        $dataEntrePlanilla = PlanillaEntregables::where('id_proyecto', $idProyecto)->whereIn('tipo', [1, 2, 3, 4])->get();
-        $txTipoEntre = PlanillaEntregables::$txTipo;
-        $arr = [];
+        // Adicionales de Obra (tipo 2)
+        $dataTipo2 = PlanillaEntregables::where('id_proyecto', $idProyecto)->where('tipo', 2)->first();
+        $adicionales = [];
         $valorTotal = 0;
-
-        foreach ($dataEntrePlanilla as $row) {
-            $area = $txTipoEntre[$row->tipo] ?? '';
-            if (!isset($arr[$area])) $arr[$area] = ["espacio" => $area, "items" => [], "subtotal" => 0];
-
-            foreach ($row->items ?? [] as $item) {
+        if ($dataTipo2) {
+            foreach ($dataTipo2->items ?? [] as $item) {
                 $val = (int) ($item['valor_uni'] ?? 0) * (float) ($item['cantidad'] ?? 0);
-                $arr[$area]["items"][] = [
-                    "descripcion"    => $item['descripccion'] ?? '',
-                    "cantidad"       => $item['cantidad'] ?? 0,
-                    "valor_unitario" => number_format((int) ($item['valor_uni'] ?? 0), 0, ',', '.'),
-                    "valor_total"    => number_format($val, 0, ',', '.'),
-                    "unidad"         => $item['unidad'] ?? 1,
+                $adicionales[] = [
+                    'descripcion'    => $item['descripccion'] ?? '',
+                    'cantidad'       => $item['cantidad'] ?? 0,
+                    'valor_unitario' => (int) ($item['valor_uni'] ?? 0),
+                    'valor_total'    => $val,
+                    'unidad'         => $item['unidad'] ?? 1,
                 ];
-                $arr[$area]["subtotal"] += $val;
                 $valorTotal += $val;
             }
         }
-        $adicionales = $arr;
+
         $unidades = Otrosi::$unidades;
 
-        $pdf = Pdf::loadView('planilla.pdfPlanillaConfig',
-            compact('proyecto', 'valorBase', 'porcentajes', 'totalDesglose', 'tipo', 'txTipo',
-            'adicionales', 'txTipoEntre', 'unidades', 'valorTotal'));
+        $pdf = Pdf::loadView('planilla.pdfContratistas',
+            compact('proyecto', 'valorBase', 'porcentajes', 'totalDesglose', 'adicionales', 'valorTotal', 'unidades'));
 
-        return $pdf->stream('configuracion-planilla-proyecto-' . $proyecto->id . '.pdf');
+        return $pdf->stream('reporte-contratistas-' . $proyecto->id . '.pdf');
     }
+
+    public function pdfCarpinteria($idProyecto)
+    {
+        Gate::authorize('planilla.pdfConfigPlanilla');
+
+        $proyecto = Proyecto::findOrFail($idProyecto);
+        $valoresProyecto = PlanillaValorProyecto::where('id_proyecto', $idProyecto)->get()->keyBy('tipo');
+
+        $valorBase = 0;
+        if (isset($valoresProyecto[1])) $valorBase = (float) $valoresProyecto[1]->valor;
+
+        // Adicionales de Carpintería (tipo 3)
+        $dataTipo3 = PlanillaEntregables::where('id_proyecto', $idProyecto)->where('tipo', 3)->first();
+        $adicionales = [];
+        $valorTotal = 0;
+        if ($dataTipo3) {
+            foreach ($dataTipo3->items ?? [] as $item) {
+                $val = (int) ($item['valor_uni'] ?? 0) * (float) ($item['cantidad'] ?? 0);
+                $adicionales[] = [
+                    'descripcion'    => $item['descripccion'] ?? '',
+                    'cantidad'       => $item['cantidad'] ?? 0,
+                    'valor_unitario' => (int) ($item['valor_uni'] ?? 0),
+                    'porcentage'     => (int) ($item['porcentage'] ?? 0),
+                    'valor_total'    => $val,
+                    'unidad'         => $item['unidad'] ?? 1,
+                ];
+                $valorTotal += $val;
+            }
+        }
+
+        $unidades = Otrosi::$unidades;
+
+        $pdf = Pdf::loadView('planilla.pdfCarpinteria',
+            compact('proyecto', 'valorBase', 'adicionales', 'valorTotal', 'unidades'));
+
+        return $pdf->stream('reporte-carpinteria-' . $proyecto->id . '.pdf');
+    }
+
 }

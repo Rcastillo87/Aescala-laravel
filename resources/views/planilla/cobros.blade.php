@@ -13,9 +13,28 @@
     @endphp
 
     <div id="seccion-cobros" class="mt-4 w-full rounded-2xl border-2 border-[#242e68] bg-white p-3 shadow-sm sm:p-4 relative">
-        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h2 class="text-lg font-bold text-[#242e68] sm:text-xl">Cobros del Proyecto</h2>
-            <p class="text-xs text-gray-500">El valor a cobrar no puede superar el valor del ítem.</p>
+            <div class="flex items-center gap-2">
+                @if(!empty($cobros['tipo5']) || !empty($cobros['entregables'][2]))
+                    <a href="{{ route('planilla.pdfContratistas', $proyecto->id) }}" target="_blank"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm text-xs font-medium">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
+                        PDF Contratistas
+                    </a>
+                @endif
+                @if(!empty($cobros['entregables'][3]))
+                    <a href="{{ route('planilla.pdfCarpinteria', $proyecto->id) }}" target="_blank"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm text-xs font-medium">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
+                        PDF Carpintería
+                    </a>
+                @endif
+            </div>
         </div>
 
         <form id="formSaveCobros" action="{{ route('planilla.saveCobros') }}" method="POST" class="w-full">
